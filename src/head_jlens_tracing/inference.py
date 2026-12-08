@@ -8,8 +8,8 @@ from pathlib import Path
 # Hub checkpoint, prompt format. Qwen's template has a dedicated thinking switch.
 PROFILES = {
     "pythia-160m": ("EleutherAI/pythia-160m", "completion"),
-    "qwen3-4b": ("Qwen/Qwen3-4B", "qwen3"),
-    "gemma2-2b-it": ("google/gemma-2-2b-it", "chat"),
+    "qwen3-8b": ("Qwen/Qwen3-8B", "qwen3"),
+    "gemma2-9b-it": ("google/gemma-2-9b-it", "chat"),
     "llama3.1-8b-instruct": ("meta-llama/Llama-3.1-8B-Instruct", "chat"),
 }
 

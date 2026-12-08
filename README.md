@@ -58,8 +58,8 @@ The runner reads next-token logits at the last prompt position in one forward pa
 | Profile | Intended use | Prompt |
 |---|---|---|
 | [pythia-160m](https://huggingface.co/EleutherAI/pythia-160m) | GTX 1050 smoke test | Plain completion |
-| [qwen3-4b](https://huggingface.co/Qwen/Qwen3-4B) | A100, Qwen family | Native template with `enable_thinking=False` |
-| [gemma2-2b-it](https://huggingface.co/google/gemma-2-2b-it) | A100, Gemma family | Native chat template |
+| [qwen3-8b](https://huggingface.co/Qwen/Qwen3-8B) | A100, Qwen family | Native template with `enable_thinking=False` |
+| [gemma2-9b-it](https://huggingface.co/google/gemma-2-9b-it) | A100, Gemma family | Native chat template |
 | [llama3.1-8b-instruct](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct) | A100, Llama family | Native chat template |
 
 On the GTX 1050, use the Pascal-compatible CUDA 11.8 wheel in a Python 3.11 environment:
@@ -73,8 +73,8 @@ python -m head_jlens_tracing.inference --model pythia-160m
 On RunPod, use the setup above, activate the environment and run:
 
 ```bash
-python -m head_jlens_tracing.inference --model qwen3-4b
-python -m head_jlens_tracing.inference --model gemma2-2b-it
+python -m head_jlens_tracing.inference --model qwen3-8b
+python -m head_jlens_tracing.inference --model gemma2-9b-it
 python -m head_jlens_tracing.inference --model llama3.1-8b-instruct
 ```
 
