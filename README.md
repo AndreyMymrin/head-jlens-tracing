@@ -70,6 +70,16 @@ python -m pip install -e ".[gpu,dev]"
 python -m head_jlens_tracing.inference --model pythia-160m
 ```
 
+For a larger model on a 2 GB GTX 1050, install the optional 4-bit dependencies into the same environment and try NF4:
+ 
+```bash
+python -m pip install -e ".[gpu,quantization]"
+python -m head_jlens_tracing.inference --model qwen3-1.7b --load-in-4bit
+python -m head_jlens_tracing.inference --model pythia-1b --load-in-4bit
+```
+
+The 4-bit mode places the entire model on GPU. Available VRAM, prompt length, and quantization overhead determine whether it fits. Qwen3 uses its non-thinking template and each invocation scores one answer position. For reproducible interpretability comparisons, record the quantization setting in the report and compare with unquantized runs.
+
 On RunPod, use the setup above, activate the environment and run:
 
 ```bash
