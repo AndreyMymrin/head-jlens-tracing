@@ -1,0 +1,4 @@
+{
+  "seed": 42,
+  "families_per_split": {"train": 80, "validation": 10, "test": 10}
+}
