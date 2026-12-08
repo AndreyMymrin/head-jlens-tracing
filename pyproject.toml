@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 
 [project.optional-dependencies]
-gpu = ["torch>=2.7"]
+gpu = ["torch>=2.7", "transformers>=4.51,<6"]
 dev = ["pytest>=8"]
 notebooks = ["ipykernel>=6", "jupyterlab>=4"]
 

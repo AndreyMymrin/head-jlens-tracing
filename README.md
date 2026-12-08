@@ -51,6 +51,35 @@ python -m pytest -q
 
 To save the environment report, redirect the standard output of `preflight` to a JSON file in the run directory. On RunPod, keep the repository and results on a volume that will persist for as long as you need them.
 
+## GPU inference
+
+The runner reads next-token logits at the last prompt position in one forward pass. It never advances the model with generated reasoning or answer tokens. The JSON report includes the exact rendered prompt, the resolved model revision, GPU, precision, and top token IDs with raw logits. This measures the first answer position; a high score alone does not establish a reasoning circuit.
+
+| Profile | Intended use | Prompt |
+|---|---|---|
+| [pythia-160m](https://huggingface.co/EleutherAI/pythia-160m) | GTX 1050 smoke test | Plain completion |
+| [qwen3-4b](https://huggingface.co/Qwen/Qwen3-4B) | A100, Qwen family | Native template with `enable_thinking=False` |
+| [gemma2-2b-it](https://huggingface.co/google/gemma-2-2b-it) | A100, Gemma family | Native chat template |
+| [llama3.1-8b-instruct](https://huggingface.co/meta-llama/Llama-3.1-8B-Instruct) | A100, Llama family | Native chat template |
+
+On the GTX 1050, use the Pascal-compatible CUDA 11.8 wheel in a Python 3.11 environment:
+
+```bash
+python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cu118
+python -m pip install -e ".[gpu,dev]"
+python -m head_jlens_tracing.inference --model pythia-160m
+```
+
+On RunPod, use the setup above, activate the environment and run:
+
+```bash
+python -m head_jlens_tracing.inference --model qwen3-4b
+python -m head_jlens_tracing.inference --model gemma2-2b-it
+python -m head_jlens_tracing.inference --model llama3.1-8b-instruct
+```
+
+The default prompt is a two-hop box question. Supply `--prompt` or `--prompt-file` for another input, `--offline` to use the local cache, or `--revision COMMIT` to reproduce a checkpoint. Preserve trailing spaces and newlines deliberately because they affect the next-token distribution. Gemma and Llama require Hub access to their gated repositories; accept their terms and authenticate before the first download. Qwen's template may insert an empty thinking block in the input; the runner records that prefix verbatim. Compare models on one-hop controls before interpreting two-hop differences, since the profiles differ in size, instruction tuning, template and tokenizer.
+
 ## Local setup and verification
 
 On Linux, create the environment with `python3.11 -m venv .venv` and activate it with `source .venv/bin/activate`. In Windows PowerShell, use `py -3.11 -m venv .venv` and `.\.venv\Scripts\Activate.ps1`. Then run:
