@@ -116,3 +116,20 @@ For lens work in a separate RunPod environment, install a compatible GPU build o
     from head_jlens_tracing.jlens.merlo import model, readout
 
 Use the model specifications in config.py and the checked lens loader in model.py. The [published lenses](https://huggingface.co/fmerlo/head-level-jlens) target specific Llama 3.1, Gemma 3 and Qwen3.5 checkpoints. Match the exact checkpoint and lens anchor before interpreting head scores. Gemma 2, Qwen3 and Pythia require their own fits and compatible hooks.
+
+## Gated two-hop tracing
+
+From the repository root on RunPod, use an environment with the GPU and head-lens dependencies described above and Hugging Face access to Llama-3.1-8B-Instruct. Use a new run directory for each invocation.
+
+    python -m head_jlens_tracing.experiments.pipeline run --model llama3.1-8b-instruct --run-dir results/transfer-01
+
+Follow the log from a second terminal and collect the artifacts after completion:
+
+    tail -f results/transfer-01/progress.log
+    python -m head_jlens_tracing.experiments.pipeline archive --run-dir results/transfer-01
+
+For a local GPU check, use a single family per split:
+
+    python -m head_jlens_tracing.experiments.pipeline run --model pythia-160m --offline --smoke --run-dir results/pythia-smoke
+
+The gate counts a changed-answer validation pair only when both generated colors parse correctly. Read gate.json and status.json even when the run stops early. A qualifying full Llama run selects one source head and position on training families and applies a five-point interpolation on test families in the unswapped-to-swapped direction. Inspect selection.json, transfer.jsonl, downstream.jsonl and summary.csv. Each downstream vector is indexed by head number and measures the donor-minus-recipient locker score at the answer boundary. Subtract the matching alpha-zero row to obtain the intervention effect. The output margin uses the lowercase, unprefixed color tokens. The confidence interval resamples whole test families. Preserve raw generations when auditing parser misses.
