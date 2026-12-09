@@ -98,7 +98,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     run = sub.add_parser("run")
-    run.add_argument("--model", choices=["pythia-160m","llama3.1-8b-instruct"], required=True)
+    run.add_argument("--model", choices=["pythia-160m","llama3.1-8b-instruct","qwen3-8b","qwen3.5-4b"], required=True)
     run.add_argument("--offline", action="store_true")
     run.add_argument("--dataset-config", type=Path, default=Path("configs/datasets/boxes-v1.json"))
     run.add_argument("--smoke", action="store_true", help="One family per split; pipeline check only")
@@ -130,9 +130,9 @@ def main():
             status = "gate_failed"
             if passed:
                 status = "behavior_only"
-                if args.model == "llama3.1-8b-instruct" and not args.smoke:
+                if args.model in {"llama3.1-8b-instruct", "qwen3.5-4b"} and not args.smoke:
                     from .transfer import trace
-                    trace(session, root)
+                    trace(session, root, PROFILES[args.model][0])
                     status = "trace_complete"
         save(root/"status.json", dict(status=status))
         logging.info(status)

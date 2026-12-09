@@ -11,6 +11,7 @@ PROFILES = {
     "pythia-1b": ("EleutherAI/pythia-1b", "completion"),
     "qwen3-1.7b": ("Qwen/Qwen3-1.7B", "qwen3"),
     "qwen2.5-0.5b": ("Qwen/Qwen2.5-0.5","qwen2.5"),
+    "qwen3.5-4b": ("Qwen/Qwen3.5-4B", "qwen3"),
     "qwen3-8b": ("Qwen/Qwen3-8B", "qwen3"),
     "gemma2-9b-it": ("google/gemma-2-9b-it", "chat"),
     "llama3.1-8b-instruct": ("meta-llama/Llama-3.1-8B-Instruct", "chat"),

@@ -10,6 +10,7 @@ import torch
 
 from ..datasets.boxes import COLORS
 from ..jlens.merlo.config import LENSES, jz_path
+from ..jlens.merlo.hooks import has_o_proj
 from ..jlens.merlo.model import check_model_facts, load_jz
 from ..jlens.merlo.provenance import file_digest
 from ..jlens.merlo.readout import all_heads_transported
@@ -61,6 +62,8 @@ def capture(model, ids, pos):
         return hook
     with ExitStack() as stack:
         for i, block in enumerate(model.model.layers):
+            if not has_o_proj(block):
+                continue
             handle = block.self_attn.o_proj.register_forward_pre_hook(recorder(i))
             stack.callback(handle.remove)
         logits = model(ids, use_cache=False).logits[0,-1].float()
@@ -74,10 +77,10 @@ def head_scores(model, lens, spec, layer, z, ids):
     return (model.model.norm(vec.to(weight.dtype)) @ weight.T).float()
 
 
-def trace(session, root):
+def trace(session, root, model_id):
     import jlens
     model = session.model
-    spec = LENSES["llama3.1-8b-it"]
+    spec = next(spec for spec in LENSES.values() if spec.hf_model_id == model_id)
     wrapped = jlens.from_hf(model, session.tok, force_bos=False)
     wrapped.hf_model = model
     check_model_facts(wrapped, spec)
