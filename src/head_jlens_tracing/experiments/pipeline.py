@@ -33,12 +33,12 @@ def parse(text, choices):
 
 
 class Session:
-    def __init__(self, profile, offline):
+    def __init__(self, profile, offline, revision=None):
         import torch
         from huggingface_hub import snapshot_download
         from transformers import AutoModelForCausalLM, AutoTokenizer
         model_id, self.style = PROFILES[profile]
-        self.snapshot = snapshot_download(model_id, local_files_only=offline,
+        self.snapshot = snapshot_download(model_id, revision=revision, local_files_only=offline,
             allow_patterns=["*.json", "*.safetensors", "*.model", "*.jinja", "merges.txt", "tokenizer*","pytorch_model*.bin"] if offline else ["*.json","*.safetensors","*.model","*.jinja","merges.txt","tokenizer*"])
         self.tok = AutoTokenizer.from_pretrained(self.snapshot)
         dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float32

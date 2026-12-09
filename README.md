@@ -133,3 +133,23 @@ For a local GPU check, use a single family per split:
     python -m head_jlens_tracing.experiments.pipeline run --model pythia-160m --offline --smoke --run-dir results/pythia-smoke
 
 The gate counts a changed-answer validation pair only when both generated colors parse correctly. Read gate.json and status.json even when the run stops early. A qualifying full Llama run selects one source head and position on training families and applies a five-point interpolation on test families in the unswapped-to-swapped direction. Inspect selection.json, transfer.jsonl, downstream.jsonl and summary.csv. Each downstream vector is indexed by head number and measures the donor-minus-recipient locker score at the answer boundary. Subtract the matching alpha-zero row to obtain the intervention effect. The output margin uses the lowercase, unprefixed color tokens. The confidence interval resamples whole test families. Preserve raw generations when auditing parser misses.
+
+## Fixed-head Qwen replication
+
+Start in the existing RunPod environment at the repository root:
+
+    run_dir="/workspace/results/qwen-replication-$(date -u +%Y%m%dT%H%M%SZ)"
+    echo "$run_dir/progress.log"
+    python -m head_jlens_tracing.experiments.replication --run-dir "$run_dir"
+
+Follow progress with tail -f in another terminal. Archive the finished run with:
+
+    python -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+
+The checkpoint revision and source and receiver positions match the pilot. The bundled exclusion list contains all 100 pilot families. The replication draws 10 validation and 20 test families from the remaining 44. Each test family contributes two people, three swap types and two directions. Source L27H11 is patched at the question subject. Receiver L31H8 is measured at the answer boundary. The signed contrasts compare the alternate ownership assignment with the recipient assignment even when the double swap preserves the answer.
+
+Read summary.csv for family-bootstrap intervals. The both_minus_contents row compares the candidate-minus-control locker response between double and contents-only swaps. Restoration contrasts compare the free source intervention with the same intervention while restoring one receiver head. Interpret restoration alongside the prespecified receiver replication. interventions.jsonl includes raw generations, clean reference margins, accepted first-token IDs and all patched measurements. positive_controls.jsonl records full-residual reconstruction errors. whole_attention rows patch all source attention heads together.
+
+Generate the original pilot figure and CSV locally (requires matplotlib):
+
+    python -m head_jlens_tracing.experiments.pilot_curves results/qwen35-4b-20261209T145925Z-results
