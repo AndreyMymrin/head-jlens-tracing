@@ -101,3 +101,18 @@ python -m pytest -q
 ```
 
 For notebooks, also run `python -m pip install -e ".[notebooks]"` and select a kernel from that environment. The pilot configuration defines the seed and interpolation grid for the planned experiment. The current preflight reads the experiment ID and checks the selected environment.
+
+
+## Head-level Jacobian lens
+
+Use Pythia-160M for local inference smoke tests. The reference head lens uses model-specific attention hooks and fitted weights. Pythia inference does not validate those hooks.
+
+The [reference implementation](https://github.com/filippo-merlo/head_level_jlens/tree/a2c06cc95de8eb9cd5032695648972f343d5d0f8) is included under [jlens/merlo](src/head_jlens_tracing/jlens/merlo) with its Apache-2.0 license. Imports and the checkout root were adapted for this package. The modules cover fitting, per-head residual writes, vocabulary readout, validation, site selection and activation swaps.
+
+For lens work in a separate RunPod environment, install a compatible GPU build of torch (upstream uses 2.9 or later), then run:
+
+    python -m pip install -e "." "transformers>=5.8,<6" "datasets>=3" "jlens @ git+https://github.com/anthropics/jacobian-lens.git"
+
+    from head_jlens_tracing.jlens.merlo import model, readout
+
+Use the model specifications in config.py and the checked lens loader in model.py. The [published lenses](https://huggingface.co/fmerlo/head-level-jlens) target specific Llama 3.1, Gemma 3 and Qwen3.5 checkpoints. Match the exact checkpoint and lens anchor before interpreting head scores. Gemma 2, Qwen3 and Pythia require their own fits and compatible hooks.
