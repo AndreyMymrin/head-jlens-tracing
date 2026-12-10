@@ -159,18 +159,18 @@ def summarize(root):
             w.writerow([*key,len(vals),mean(vals),boot[49],boot[1949]])
 
 
-def main():
+def main(argv=None, session_factory=Session):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--run-dir",required=True,type=Path)
     p.add_argument("--exclude",type=Path,default=Path("configs/experiments/boxes/pilot-family-ids.json"))
-    args=p.parse_args()
+    args=p.parse_args(argv)
     root=args.run_dir
     root.mkdir(parents=True,exist_ok=False)
-    logging.basicConfig(level=logging.INFO,handlers=[logging.FileHandler(root/"progress.log"),logging.StreamHandler()],format="%(asctime)s %(message)s")
+    logging.basicConfig(force=True,level=logging.INFO,handlers=[logging.FileHandler(root/"progress.log"),logging.StreamHandler()],format="%(asctime)s %(message)s")
     try:
         excluded=json.loads(args.exclude.read_text())
         fresh(root,set(excluded))
-        session=Session("qwen3.5-4b",False,revision="851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a")
+        session=session_factory("qwen3.5-4b",False,revision="851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a")
         spec=LENSES["qwen3.5-4b"]
         save(root/"config.json",dict(checkpoint=session.snapshot,excluded=excluded,source=[SOURCE,HEAD],receiver=[RECEIVER,TARGET],controls=CONTROLS))
         with torch.inference_mode():

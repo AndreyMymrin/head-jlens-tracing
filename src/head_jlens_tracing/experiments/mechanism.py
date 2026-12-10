@@ -181,16 +181,16 @@ def summarize(root,predictions):
                                 for c in ("both","ownership","contents")})
 
 
-def main():
+def main(argv=None, session_factory=Session):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir",type=Path,required=True)
-    root=parser.parse_args().run_dir
+    root=parser.parse_args(argv).run_dir
     root.mkdir(parents=True,exist_ok=False)
-    logging.basicConfig(level=logging.INFO,handlers=[logging.FileHandler(root/"progress.log"),logging.StreamHandler()])
+    logging.basicConfig(force=True,level=logging.INFO,handlers=[logging.FileHandler(root/"progress.log"),logging.StreamHandler()])
     try:
         from scipy.stats import spearmanr
         dev,val,test=dataset(root)
-        session=Session("qwen3.5-4b",False,revision="851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a")
+        session=session_factory("qwen3.5-4b",False,revision="851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a")
         spec=LENSES["qwen3.5-4b"]
         with torch.inference_mode():
             if not gate(session,val,root):

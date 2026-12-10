@@ -152,17 +152,17 @@ def summary(root):
     save(root/"summary.json",out)
 
 
-def main():
+def main(argv=None, session_factory=Session):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-dir",type=Path,required=True)
-    root=parser.parse_args().run_dir
+    root=parser.parse_args(argv).run_dir
     root.mkdir(parents=True,exist_ok=False)
-    logging.basicConfig(level=logging.INFO,handlers=[logging.FileHandler(root/"progress.log"),logging.StreamHandler()])
+    logging.basicConfig(force=True,level=logging.INFO,handlers=[logging.FileHandler(root/"progress.log"),logging.StreamHandler()])
     try:
         generate(dict(seed=14327,families_per_split=dict(train=1,validation=10,test=20)),root/"dataset")
         save(root/"config.json",dict(revision=REV,centroids_sha256=hashlib.sha256(CENTERS.read_bytes()).hexdigest(),
                                      primary="both",source=[SOURCE,HEAD],receiver=[RECEIVER,TARGET]))
-        session=Session("qwen3.5-4b",False,revision=REV)
+        session=session_factory("qwen3.5-4b",False,revision=REV)
         spec=LENSES["qwen3.5-4b"]
         with torch.inference_mode():
             if not verify_gate(session,rows(root/"dataset/validation.jsonl"),root):

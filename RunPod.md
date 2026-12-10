@@ -286,3 +286,25 @@ Verify and archive the completed run:
 The fresh template paraphrases ownership, contents and the question, and shuffles both kinds of fact together within each family. Semantic assignments reuse the established four-locker vocabulary. Passing the generated-answer gate requires 32/40 changed-answer validation pairs. Testing uses 20 separate families, both directions and three swaps (240 contrasts). The double swap is primary.
 
 The sender patch uses only the donor difference projected onto the frozen locker contrast. The receiver readout restores clean value vectors for one token group while keeping the projected run's attention and output gate. All-position restoration measures the total value contribution under these settings. Earlier fact positions precede the sender intervention and are causal negative controls. Read contexts.jsonl for exact token spans, clean and patched scores, and the all-restored endpoint. restorations.jsonl records restored indices and size-matched control indices. Controls match counts before and after the sender position; if a disjoint sample is infeasible, the control may overlap the group. In summary.json, removed is free minus restored receiver score and paired subtracts the control effect. Intervals bootstrap whole families. This measures receiver readout, not generated-answer mediation. Successful runs report value_positions_complete.
+
+## 7. Run several experiments with one GPU model load
+
+After the environment and cache preflight, start one process for the desired stages in order:
+
+~~~bash
+cd /root/head-jlens-tracing
+unset PYTHONPATH
+export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+py="$PWD/.venv/bin/python"
+"$py" -c 'from scipy.stats import spearmanr' || "$py" -m pip install scipy
+batch="/workspace/results/qwen-sequence-$(date -u +%Y%m%dT%H%M%SZ)"
+echo "$batch"
+"$py" -m head_jlens_tracing.experiments.sequence --run-dir "$batch" mechanism value_positions
+~~~
+
+Available stages are replication, mechanism and value_positions. Weights and tokenizer stay resident by default. Each stage still verifies its behavioral gate and loads its own lens. A failed gate or exception stops the sequence. Add --release-between to unload weights between stages for memory diagnostics. Process exit releases the model after the last stage. A separate shell invocation starts a new process and loads weights again.
+
+Follow progress.log in the current numbered stage directory. To archive a stage, pass that directory to the usual archive command, for example:
+
+    "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$batch/02-value_positions"
