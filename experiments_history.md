@@ -61,3 +61,21 @@ All eight prompt cells passed 40/40 matched validation pairs. The run completed 
 Under the new template, restoring the clean value at suffix offset 3 (assistant role token) removed +0.0307 (+0.0219 to +0.0404); inserting its patched value alone transferred +0.0278 (+0.0184 to +0.0373). All eight suffix tokens together removed +0.0370 and transferred +0.0345. The closing think marker showed smaller positive effects in both directions. Attention and output gate were held fixed. Token intervals are pointwise; endpoint and individual-token effects concern receiver readout. Follow-up: prespecify the assistant role position and test it across template cells while measuring sender projection magnitude and receiver attention/value changes separately.
 
 [Paired scores](results/qwen-suffix_templates-20261210T181856293442Z-results/templates.jsonl) · [Token interventions](results/qwen-suffix_templates-20261210T181856293442Z-results/tokens.jsonl) · [Family intervals](results/qwen-suffix_templates-20261210T181856293442Z-results/summary.json)
+
+## 2026-12-10 — Cross-template sender and receiver search
+
+Both gates scored 40/40. Development (60 families) ranked locker selectivity, then ranked receivers by full donor patch effect. On 20 test families the frozen union produced 2,720 measurements. Sender sites below use normalized offsets within spans. The two receiver entries per source are in development order; parentheses give same-template test effects.
+
+| Template | Sender | First receiver | Second receiver |
+|---|---|---|---|
+| Old | L27H11 subject | L31H14 subject (3.330) | L31H8 subject (2.395) |
+| Old | L27H11 chat suffix 3/7 | L31H8 answer boundary (2.227) | L31H14 chat suffix 3/7 (2.048) |
+| Old | L27H11 question suffix 1/5 | L31H14 same position (2.069) | L31H0 same position (1.150) |
+| New | L27H11 question suffix 3/4 | L31H14 same position (2.663) | L31H0 same position (2.124) |
+| New | L27H11 chat suffix end | L31H0 same position (0.316) | L31H8 same position (0.188) |
+| New | L23H9 question suffix 3/4 | L31H14 same position (3.757) | L27H11 same position (0.752) |
+| New, historical control | L27H11 subject | L31H8 subject (2.012) | L31H14 subject (1.380) |
+
+The two development winners are different positions in the same head. At the common L31H8 answer boundary the new winner minus the old winner was −0.1987 on old prompts and +0.1491 on new prompts. Paired interaction +0.3478 (95% family bootstrap +0.2593 to +0.4421). This confirms a relative crossover of these two sites. The strongest observed full patch at that common receiver among all six frozen sources was L27H11 at chat suffix 3/7 on both templates (+2.2266 old, +0.6827 new). Position transfer across different question wordings uses nearest relative offset. Receiver readout effects do not establish answer mediation.
+
+[Frozen selection](results/qwen-cross_search-20261210T185055117327Z-results/selection.json) · [Common-receiver crossover](results/qwen-cross_search-20261210T185055117327Z-results/crossover.json) · [Held-out effects](results/qwen-cross_search-20261210T185055117327Z-results/summary.json)
