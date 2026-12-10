@@ -243,3 +243,46 @@ Expect mechanism_complete on success. Development reuses 80 pilot training famil
 - **Locker direction.** On development examples, compute a mean subject-position L27H11 activation per locker. For each test contrast, subtract the recipient centroid from the alternate-locker centroid and normalize. Compare the full donor difference, its projection on this axis, its orthogonal remainder and a random direction matched to the projection norm. Contents-only swaps use the same alternate-locker convention. Read direction.json and effects.jsonl.
 - **Attention and values.** At the L31H8 answer boundary, combine clean and source-patched attention probabilities, grouped-query values and the elementwise output gate in all eight combinations. Each row is a reconstructed receiver J-score change. Keep the gate fixed to isolate routing or value changes. Compare all-clean and all-patched endpoints before interpreting interactions. patterns.jsonl aligns both attention patterns with prompt tokens. Read mix_summary.json and mix.jsonl. Reconstruction errors stop the run.
 - **Source ranking.** Rank the 16 L27 heads on development families by signed locker selectivity through the head J-lens, the same selectivity by direct logit readout, or the norm of the donor activation difference. On held-out families, patch every head at the same subject position. benchmark.json reports each rule's top head, its receiver effect and Spearman correlation with the observed ranking. Scores address receiver locker readout, not output mediation.
+
+## 6. Projected sender patch and receiver value restoration by token group
+
+Follow sections 1–3, then use this block instead of sections 4–5. The previous run ZIP is optional. The four frozen centroids from its development.json are bundled in configs/experiments/boxes/locker-centroids.json.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  py="$PWD/.venv/bin/python"
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  run_dir="/workspace/results/qwen-value-positions-$(date -u +%Y%m%dT%H%M%SZ)"
+  printf '%s\n' "$run_dir" | tee /workspace/results/latest-qwen-value-positions.txt
+  "$py" -m head_jlens_tracing.experiments.value_positions --run-dir "$run_dir"
+)
+~~~
+
+Monitor in another terminal:
+
+~~~bash
+tail -F "$(cat /workspace/results/latest-qwen-value-positions.txt)/progress.log"
+~~~
+
+Verify and archive the completed run:
+
+~~~bash
+(
+  set -euo pipefail
+  unset PYTHONPATH
+  py=/root/head-jlens-tracing/.venv/bin/python
+  run_dir=$(cat /workspace/results/latest-qwen-value-positions.txt)
+  cat "$run_dir/status.json"
+  "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+  "$py" -m zipfile -t "${run_dir}-results.zip"
+  echo "${run_dir}-results.zip"
+)
+~~~
+
+The fresh template paraphrases ownership, contents and the question, and shuffles both kinds of fact together within each family. Semantic assignments reuse the established four-locker vocabulary. Passing the generated-answer gate requires 32/40 changed-answer validation pairs. Testing uses 20 separate families, both directions and three swaps (240 contrasts). The double swap is primary.
+
+The sender patch uses only the donor difference projected onto the frozen locker contrast. The receiver readout restores clean value vectors for one token group while keeping the projected run's attention and output gate. All-position restoration measures the total value contribution under these settings. Earlier fact positions precede the sender intervention and are causal negative controls. Read contexts.jsonl for exact token spans, clean and patched scores, and the all-restored endpoint. restorations.jsonl records restored indices and size-matched control indices. Controls match counts before and after the sender position; if a disjoint sample is infeasible, the control may overlap the group. In summary.json, removed is free minus restored receiver score and paired subtracts the control effect. Intervals bootstrap whole families. This measures receiver readout, not generated-answer mediation. Successful runs report value_positions_complete.
