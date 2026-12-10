@@ -308,3 +308,24 @@ Available stages are replication, mechanism and value_positions. Weights and tok
 Follow progress.log in the current numbered stage directory. To archive a stage, pass that directory to the usual archive command, for example:
 
     "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$batch/02-value_positions"
+
+## 8. Keep Qwen on the GPU while designing the next experiment
+
+Use the same running pod and checkout throughout. Billing continues while it waits. After setup and cache verification, open a persistent terminal:
+
+    tmux new -s qwen
+
+Inside tmux:
+
+    cd /root/head-jlens-tracing
+    unset PYTHONPATH
+    export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+    export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+    .venv/bin/python -m head_jlens_tracing.experiments.resident
+
+At the qwen> prompt enter a stage such as value_positions. The first stage loads Qwen. After it returns to the prompt, leave the process running. Copy the printed run directory for monitoring and archiving using section 4. Detach with Ctrl+B then D. After publishing new experiment code, update from a second shell while the worker is idle:
+
+    git -C /root/head-jlens-tracing pull --ff-only origin main
+    tmux attach -t qwen
+
+Enter the new experiment module name. Each stage must accept main(argv, session_factory=...) and use the factory for the shared checkpoint. The worker imports project modules afresh; the resident model, tokenizer and original session methods stay live. Restart the worker for runtime, dependency, loader or model implementation changes. Use release to unload the model, or quit to exit. Stopping the pod loses GPU memory.
