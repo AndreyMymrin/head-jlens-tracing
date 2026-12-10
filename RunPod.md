@@ -197,3 +197,49 @@ run_dir="/workspace/results/qwen-pilot-$(date -u +%Y%m%dT%H%M%SZ)"
 ~~~
 
 Add --smoke for a short behavioral check using one family per split. Reference-kernel warnings can increase runtime; they did not prevent the earlier Qwen run from completing. Generated data are created automatically. For a separate generator check use /root/head-jlens-tracing/.venv/bin/python scripts/datasets/generate_boxes.py from the repository root.
+
+## 5. Frozen-head mechanism experiments
+
+After sections 1–3, run this block from Bash. It uses the same pinned Qwen snapshot, published lens, offline cache and behavioral gate. It can run independently of the replication results ZIP. SciPy supplies the rank correlation statistic.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  py="$PWD/.venv/bin/python"
+  "$py" -c 'from scipy.stats import spearmanr' || "$py" -m pip install scipy
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  run_dir="/workspace/results/qwen-mechanism-$(date -u +%Y%m%dT%H%M%SZ)"
+  printf '%s\n' "$run_dir" | tee /workspace/results/latest-qwen-mechanism.txt
+  "$py" -m head_jlens_tracing.experiments.mechanism --run-dir "$run_dir"
+)
+~~~
+
+In another terminal:
+
+~~~bash
+tail -F "$(cat /workspace/results/latest-qwen-mechanism.txt)/progress.log"
+~~~
+
+Archive after completion:
+
+~~~bash
+(
+  set -euo pipefail
+  unset PYTHONPATH
+  py=/root/head-jlens-tracing/.venv/bin/python
+  run_dir=$(cat /workspace/results/latest-qwen-mechanism.txt)
+  cat "$run_dir/status.json"
+  "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+  "$py" -m zipfile -t "${run_dir}-results.zip"
+  echo "${run_dir}-results.zip"
+)
+~~~
+
+Expect mechanism_complete on success. Development reuses 80 pilot training families. The 10 replication validation families serve as the behavioral gate. The 14 families untouched by either previous experiment supply 168 directional test contrasts. Average or resample whole families when estimating uncertainty. The primary condition swaps ownership and contents together, holding the correct answer fixed.
+
+- **Locker direction.** On development examples, compute a mean subject-position L27H11 activation per locker. For each test contrast, subtract the recipient centroid from the alternate-locker centroid and normalize. Compare the full donor difference, its projection on this axis, its orthogonal remainder and a random direction matched to the projection norm. Contents-only swaps use the same alternate-locker convention. Read direction.json and effects.jsonl.
+- **Attention and values.** At the L31H8 answer boundary, combine clean and source-patched attention probabilities, grouped-query values and the elementwise output gate in all eight combinations. Each row is a reconstructed receiver J-score change. Keep the gate fixed to isolate routing or value changes. Compare all-clean and all-patched endpoints before interpreting interactions. patterns.jsonl aligns both attention patterns with prompt tokens. Read mix_summary.json and mix.jsonl. Reconstruction errors stop the run.
+- **Source ranking.** Rank the 16 L27 heads on development families by signed locker selectivity through the head J-lens, the same selectivity by direct logit readout, or the norm of the donor activation difference. On held-out families, patch every head at the same subject position. benchmark.json reports each rule's top head, its receiver effect and Spearman correlation with the observed ranking. Scores address receiver locker readout, not output mediation.
