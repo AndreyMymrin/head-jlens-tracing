@@ -58,11 +58,11 @@ def encode(session, segments):
     return ids.to(session.model.device),dict(groups)
 
 
-def verify_gate(session, scenes, root):
+def verify_gate(session, scenes, root, render=stimulus):
     answers={}
     for s in scenes:
         for person in ("Alice","Bob"):
-            ids,_=encode(session,stimulus(s,person))
+            ids,_=encode(session,render(s,person))
             raw=session.answer(ids)
             expected=s["box_to_color"][s["person_to_box"][person]]
             correct=parse(raw,COLORS)==expected
@@ -89,10 +89,10 @@ def trials(scenes):
                     yield dict(family=family,person=person,condition=name,reverse=reverse),variants[src],variants[dst],alternate
 
 
-def examine(session,lens,spec,centers,meta,a,b,alt,root):
+def projected_context(session,lens,spec,centers,meta,a,b,alt,render):
     person=meta["person"]
-    x,groups=encode(session,stimulus(a,person))
-    y,dygroups=encode(session,stimulus(b,person))
+    x,groups=encode(session,render(a,person))
+    y,dygroups=encode(session,render(b,person))
     pos=groups["subject"][-1]
     clean=observe(session,x,pos,spec)
     donor,_=capture(session.model,y,[dygroups["subject"][-1]])
@@ -107,6 +107,13 @@ def examine(session,lens,spec,centers,meta,a,b,alt,root):
     def score(receiver):
         logits=head_scores(session.model,lens,spec,RECEIVER,receiver,labels)[TARGET]
         return float(logits[1]-logits[0])
+    return x,groups,pos,clean,moved,score
+
+
+def examine(session,lens,spec,centers,meta,a,b,alt,root):
+    person=meta["person"]
+    original=a["person_to_box"][person]
+    x,groups,pos,clean,moved,score=projected_context(session,lens,spec,centers,meta,a,b,alt,stimulus)
     def restored(indices):
         v=moved["values"].clone()
         v[indices]=clean["values"][indices]

@@ -329,3 +329,29 @@ At the qwen> prompt enter a stage such as value_positions. The first stage loads
     tmux attach -t qwen
 
 Enter the new experiment module name. Each stage must accept main(argv, session_factory=...) and use the factory for the shared checkpoint. The worker imports project modules afresh; the resident model, tokenizer and original session methods stay live. Restart the worker for runtime, dependency, loader or model implementation changes. Use release to unload the model, or quit to exit. Stopping the pod loses GPU memory.
+
+## 9. Paired templates and individual suffix values in resident mode
+
+Use sections 1–3 and 8 for a fresh worker. If the worker already shows qwen>, leave it idle and update the same checkout from a second shell after publishing the commit:
+
+    git -C /root/head-jlens-tracing pull --ff-only origin main
+
+At the qwen> prompt enter the following stage name and press Enter:
+
+    suffix_templates
+
+Use the exact run directory printed by the worker. From another shell, set run_dir to that path and follow progress:
+
+    tail -F "$run_dir/progress.log"
+
+After the worker returns to qwen>, check and archive from that second shell:
+
+    cat "$run_dir/status.json"
+    /root/head-jlens-tracing/.venv/bin/python -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+    /root/head-jlens-tracing/.venv/bin/python -m zipfile -t "${run_dir}-results.zip"
+
+Each of eight prompt cells must pass its own 32/40 validation gate. Cell bits are frame (fact wording, instruction and question/answer scaffolding), question wording, and fact order. Zero selects the old version and one the new version. The 240 matched test contrasts use the previous value-positions scenes and both directions, giving 1,920 cell measurements. templates.jsonl stores raw paired scores. summary.json reports the endpoint difference and each factor's paired effect averaged over the other factors, with family bootstrap intervals. The primary condition is the double swap.
+
+On the all-new template, tokens.jsonl records restoration and insertion for every individual chat_suffix token, adjacent pair and the whole suffix. The final answer-boundary token is excluded. Both interventions hold the projected run's attention and output gate fixed; insertion starts with clean values at all positions. Removed and transferred scores are relative to their respective endpoints. Inspect repeated newline tokens by offset. Intervals for exploratory token comparisons are pointwise. Successful status is suffix_templates_complete.
+
+For optional agent-side pod administration, see the [official Runpod agent setup](https://agents.runpod.io/setup). Its skills and authenticated MCP connection are separate from the Python environment running these experiments.
