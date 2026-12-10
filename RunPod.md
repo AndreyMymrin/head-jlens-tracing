@@ -1,109 +1,199 @@
-# Running head J-lens experiments on RunPod
+# Run Qwen head J-lens tracing on RunPod
 
-Use one L40S (48 GB) and a Linux CUDA development image with Python 3.11. Run commands below in Bash. Keep the checkout and virtual environment on the container filesystem under /root. Store downloads, logs and results on the persistent /workspace volume. An editable installation under /workspace previously failed when setuptools tried to write package metadata.
+Use one L40S (48 GB), a CUDA 12.8-compatible NVIDIA driver, Python 3.11 with venv, Git and curl. Run the Bash blocks in order. The first three blocks prepare and verify the pod. They do not start an experiment. A replacement pod may lose /root; mount the same persistent /workspace volume to reuse verified downloads and results.
 
-## Get the code
+## 1. Prepare the checkout and interpreter
 
-For a new container:
+The editable build writes metadata into the checkout. The previous installation failed on the mounted volume, and later shells picked up /usr/local/bin/python. Keep the checkout in /root and use the explicit venv interpreter in every command. This block works for a fresh clone or an existing main checkout. Resolve any Git conflict before continuing.
 
-    cd /root
-    git clone https://github.com/AndreyMymrin/head-jlens-tracing.git
-    cd /root/head-jlens-tracing
+~~~bash
+(
+  set -euo pipefail
+  repo=/root/head-jlens-tracing
+  if [[ ! -d "$repo/.git" ]]; then
+    git clone https://github.com/AndreyMymrin/head-jlens-tracing.git "$repo"
+  fi
+  cd "$repo"
+  test "$(git branch --show-current)" = main
+  git pull --ff-only origin main
+  test -f src/head_jlens_tracing/experiments/replication.py
+  unset PYTHONPATH
+  export CUBLAS_WORKSPACE_CONFIG=:4096:8
+  export PIP_CACHE_DIR=/root/.cache/pip
+  mkdir -p /workspace/results /workspace/.cache/huggingface
+  bash scripts/runpod/setup.sh
+  .venv/bin/python -m pip install 'transformers>=5.8,<6' 'jlens @ git+https://github.com/anthropics/jacobian-lens.git'
+  .venv/bin/python -m pip check
+  .venv/bin/python -c 'import sys, torch, transformers; from jlens import JacobianLens, from_hf; assert torch.cuda.is_available(); print(sys.executable, torch.__version__, transformers.__version__, torch.cuda.get_device_name(0))'
+  .venv/bin/python -m pytest -q
+)
+~~~
 
-For an existing main-branch checkout:
+## 2. Verify and repair the persistent cache
 
-    cd /root/head-jlens-tracing
-    git status --short --branch
-    git pull --ff-only origin main
+The Hub reported completed transfers even though the snapshot contained unreadable JSON, missing or incomplete shards, a nonfunctional chat template and an empty lens. The underlying storage or transport cause was not established. The following block checks files against pinned upstream metadata and downloads only missing or mismatched content via HTTPS. Allow space for a temporary copy of the largest file. Do not run two repairs against the same snapshot at once. The model and lens are public.
 
-If you previously used the detached /root/head-jlens-qwen worktree, use the main checkout above. The replication requires the files introduced in commit 045d3c6 to be available on GitHub. Verify the checkout before paying for a long run:
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH HF_HUB_OFFLINE
+  export HF_HOME=/workspace/.cache/huggingface
+  export HF_HUB_CACHE="$HF_HOME/hub"
+  .venv/bin/python -u - <<'PY'
+import fnmatch
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+from urllib.parse import quote
 
-    git rev-parse --short HEAD
-    test -f src/head_jlens_tracing/experiments/replication.py && test -f configs/experiments/boxes/pilot-family-ids.json && echo "Replication files present"
+from huggingface_hub import HfApi
 
-## Set up the environment
+hub = Path(os.environ["HF_HUB_CACHE"])
+model = "Qwen/Qwen3.5-4B"
+model_rev = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+lens = "fmerlo/head-level-jlens"
+lens_rev = "31a6a7de1c381ebe3afebcbf0d7dd5e7aca519d6"
+lens_file = "qwen3.5-4b_Jzfit_n1000.pt"
 
-Run from the repository root on a new container. The setup script creates .venv, installs CUDA PyTorch and the editable project, and runs preflight. Install the separate J-lens dependency into the same environment.
+def verified(path, meta):
+    if not path.is_file() or path.stat().st_size != meta.size:
+        return False
+    if meta.lfs:
+        with path.open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest() == meta.lfs.sha256
+    data = path.read_bytes()
+    header = f"blob {len(data)}".encode() + bytes([0])
+    return hashlib.sha1(header + data).hexdigest() == meta.blob_id
 
-    unset PYTHONPATH
-    export HF_HOME=/workspace/.cache/huggingface
-    export CUBLAS_WORKSPACE_CONFIG=:4096:8
-    mkdir -p "$HF_HOME" /workspace/results
-    nvidia-smi
-    bash scripts/runpod/setup.sh
-    source .venv/bin/activate
-    python -m pip install 'transformers>=5.8,<6' 'jlens @ git+https://github.com/anthropics/jacobian-lens.git'
-    python -m pip check
+def prepare(repo, revision, patterns):
+    cache = hub / ("models--" + repo.replace("/", "--"))
+    snapshot = cache / "snapshots" / revision
+    info = HfApi().model_info(repo, revision=revision, files_metadata=True)
+    assert info.sha == revision
+    for meta in info.siblings:
+        name = meta.rfilename
+        if "/" in name or not any(fnmatch.fnmatchcase(name, p) for p in patterns):
+            continue
+        path = snapshot / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if verified(path, meta):
+            print("Verified", name)
+            continue
+        print("Repairing", name)
+        fd, tmp = tempfile.mkstemp(dir=path.parent)
+        os.close(fd)
+        try:
+            url = f"https://huggingface.co/{repo}/resolve/{revision}/{quote(name)}?download=true"
+            subprocess.run(["curl", "-fL", "--retry", "3", "-o", tmp, url], check=True)
+            if not verified(Path(tmp), meta):
+                raise ValueError(f"Download failed integrity check: {name}")
+            os.replace(tmp, path)
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+    return snapshot
 
-For each new shell, restore the environment and check which interpreter and GPU will run the experiment:
+snapshot = prepare(model, model_rev, ["*.json","*.safetensors","*.model","*.jinja","merges.txt","tokenizer*"])
+for p in snapshot.glob("*.json"):
+    json.loads(p.read_bytes())
+index = json.loads((snapshot/"model.safetensors.index.json").read_bytes())
+assert all((snapshot/name).is_file() for name in set(index["weight_map"].values()))
+lens_dir = prepare(lens, lens_rev, [lens_file])
+assert (lens_dir/lens_file).is_file()
+# The project requests this lens via main. Bind its offline cache to the verified revision.
+ref = lens_dir.parents[1] / "refs" / "main"
+ref.parent.mkdir(parents=True, exist_ok=True)
+ref.write_text(lens_rev)
+PY
+)
+~~~
 
-    cd /root/head-jlens-tracing
-    unset PYTHONPATH
-    source .venv/bin/activate
-    export HF_HOME=/workspace/.cache/huggingface
-    export CUBLAS_WORKSPACE_CONFIG=:4096:8
-    python -c 'import sys, torch, head_jlens_tracing as p; from jlens import JacobianLens, from_hf; print(sys.executable, p.__file__); assert torch.cuda.is_available(); print(torch.__version__, torch.version.cuda, torch.cuda.get_device_name(0))'
-    python -m head_jlens_tracing.cli preflight --config configs/experiments/boxes/pilot.json --device cuda
-    python -m pytest -q
-    python -m head_jlens_tracing.experiments.replication --help
+## 3. Test the actual offline loaders before paying for validation
 
-Qwen3.5-4B uses a public checkpoint and a matching published head J-lens. No Meta access approval is needed. The experiment generates its own data. To inspect the standalone dataset separately, run:
+The standard CUDA preflight did not exercise the tokenizer, chat template or lens. Replication normally loads the lens only after the behavioral gate. This check also loads the model on the GPU and releases it when Python exits.
 
-    python scripts/datasets/generate_boxes.py
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  .venv/bin/python - <<'PY'
+from head_jlens_tracing.experiments.pipeline import Session
+from head_jlens_tracing.inference import encode_prompt
+from head_jlens_tracing.jlens.merlo.config import LENSES, jz_path
+from head_jlens_tracing.jlens.merlo.model import load_jz
 
-## Run the fixed-head replication
+s = Session("qwen3.5-4b", False, revision="851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a")
+question = "What color is grass?"
+rendered, inputs = encode_prompt(s.tok, question, s.style)
+assert question in rendered and inputs.input_ids.shape[-1] > 0
+spec = LENSES["qwen3.5-4b"]
+lens = load_jz(spec, jz_path(spec, n_prompts=1000))
+assert len(lens.source_layers) == 8
+print("Model, non-thinking prompt and eight-layer lens verified.")
+PY
+)
+~~~
 
-This is the next experiment after the completed pilot. Start in the activated shell. Keep the shell open or use a tmux session on the pod. Use a fresh directory name for every invocation and let the program create that directory.
+## 4. Run, monitor and archive
 
-    run_dir="/workspace/results/qwen-replication-$(date -u +%Y%m%dT%H%M%SZ)"
-    echo "$run_dir"
-    python -m head_jlens_tracing.experiments.replication --run-dir "$run_dir"
+Run this block after preflight succeeds. It records the directory in a persistent text file so a second terminal or a later login can find the same run. The pipeline creates the directory itself. A fresh name avoids mixing a failed run with a successful one.
 
-The run first checks generated answers. At least 32 of 40 changed-answer validation pairs must be fully correct. A passing run proceeds to 240 test contrasts with frozen source L27H11 and receiver L31H8. The summary includes the three swap conditions, matched controls and receiver restoration.
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  run_dir="/workspace/results/qwen-replication-$(date -u +%Y%m%dT%H%M%SZ)"
+  printf '%s\n' "$run_dir" | tee /workspace/results/latest-qwen-replication.txt
+  .venv/bin/python -m head_jlens_tracing.experiments.replication --run-dir "$run_dir"
+)
+~~~
 
-## Reproduce the original pilot or run a smoke check
+In another terminal:
 
-Run one of these alternatives only when needed. The pilot selects a head using training families; the replication above already fixes the head.
+~~~bash
+run_dir=$(cat /workspace/results/latest-qwen-replication.txt)
+tail -F "$run_dir/progress.log"
+~~~
 
-    run_dir="/workspace/results/qwen-pilot-$(date -u +%Y%m%dT%H%M%SZ)"
-    echo "$run_dir"
-    python -m head_jlens_tracing.experiments.pipeline run --model qwen3.5-4b --run-dir "$run_dir"
+After the process exits, this independent block checks the outcome and creates and tests the ZIP. Inspect the printed directory if several jobs were launched. To archive an older run, replace the first assignment with its exact absolute path.
 
-For a short environment and generation check:
+~~~bash
+(
+  set -euo pipefail
+  run_dir=$(cat /workspace/results/latest-qwen-replication.txt)
+  echo "$run_dir"
+  cat "$run_dir/status.json"
+  tail -n 5 "$run_dir/progress.log"
+  unset PYTHONPATH
+  py=/root/head-jlens-tracing/.venv/bin/python
+  "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+  "$py" -m zipfile -t "${run_dir}-results.zip"
+  ls -lh "${run_dir}-results.zip"
+)
+~~~
 
-    run_dir="/workspace/results/qwen-smoke-$(date -u +%Y%m%dT%H%M%SZ)"
-    echo "$run_dir"
-    python -m head_jlens_tracing.experiments.pipeline run --model qwen3.5-4b --smoke --run-dir "$run_dir"
+Download the printed ZIP before stopping the pod. A completed replication reports replication_complete and includes interventions.jsonl, positive_controls.jsonl and summary.csv. A gate_failed run has a valid behavioral result; inspect gate.json. An error run has a traceback in progress.log. The program currently restarts from validation after an error.
 
-Smoke mode uses one family per split and ends after the behavioral check. Qwen3-8B can also run the behavioral pilot with --model qwen3-8b; the project has no fitted tracing lens for that checkpoint.
+## Other runs
 
-## Monitor from a second terminal
+For the original head-selection pilot, use the same verified environment and run the following from the repository root. This older entry point requests the model via main; offline pilot runs require the matching cached model refs/main. On a fresh cache, use the replication entry point above for the pinned experiment.
 
-Copy the exact directory printed by the first terminal. Shell variables are local to each terminal.
+~~~bash
+cd /root/head-jlens-tracing
+unset PYTHONPATH
+export HF_HOME=/workspace/.cache/huggingface CUBLAS_WORKSPACE_CONFIG=:4096:8
+export HF_HUB_CACHE="$HF_HOME/hub"
+run_dir="/workspace/results/qwen-pilot-$(date -u +%Y%m%dT%H%M%SZ)"
+.venv/bin/python -m head_jlens_tracing.experiments.pipeline run --model qwen3.5-4b --run-dir "$run_dir"
+~~~
 
-    run_dir="/workspace/results/PASTE-THE-PRINTED-RUN-NAME"
-    tail -f "$run_dir/progress.log"
-
-Press Ctrl+C in the monitoring terminal to exit tail. The experiment continues in its original terminal. To inspect the gate after validation:
-
-    cat "$run_dir/gate.json"
-
-## Verify and archive the result
-
-After the process exits, use the original terminal or set run_dir to the exact completed directory. Check the last log entries and status so an older error run is not archived by mistake.
-
-    tail -n 8 "$run_dir/progress.log"
-    cat "$run_dir/status.json"
-    ls -lh "$run_dir"
-    python -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
-    python -m zipfile -t "${run_dir}-results.zip"
-    ls -lh "${run_dir}-results.zip"
-
-Download that exact ZIP from /workspace/results before stopping the pod. A completed replication reports replication_complete and includes interventions.jsonl, positive_controls.jsonl and summary.csv. A completed pilot reports trace_complete and includes transfer.jsonl, downstream.jsonl and summary.csv. A gate_failed run still contains useful behavioral results and can be archived.
-
-## Troubleshooting
-
-- **FileExistsError.** Inspect the existing status.json and progress.log. Choose a new timestamped directory for a fresh run.
-- **Missing torch or jlens.** Repeat the interpreter and import check above from the activated environment. An error in an older archive describes the interpreter used for that older run.
-- **Qwen kernel fallback warnings.** Transformers can use reference PyTorch implementations for causal convolution and Gated DeltaNet. Let a progressing run finish. For future speed comparisons, test optional kernels in a separate environment and run the smoke check first. Keep the backend fixed throughout each experiment.
-- **Pod restarted or replaced.** Check whether /root still contains the checkout and environment. Repeat setup if needed and reuse the persistent /workspace cache and results.
+Add --smoke for a short behavioral check using one family per split. Reference-kernel warnings can increase runtime; they did not prevent the earlier Qwen run from completing. Generated data are created automatically. For a separate generator check use /root/head-jlens-tracing/.venv/bin/python scripts/datasets/generate_boxes.py from the repository root.
