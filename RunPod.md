@@ -355,3 +355,30 @@ Each of eight prompt cells must pass its own 32/40 validation gate. Cell bits ar
 On the all-new template, tokens.jsonl records restoration and insertion for every individual chat_suffix token, adjacent pair and the whole suffix. The final answer-boundary token is excluded. Both interventions hold the projected run's attention and output gate fixed; insertion starts with clean values at all positions. Removed and transferred scores are relative to their respective endpoints. Inspect repeated newline tokens by offset. Intervals for exploratory token comparisons are pointwise. Successful status is suffix_templates_complete.
 
 For optional agent-side pod administration, see the [official Runpod agent setup](https://agents.runpod.io/setup). Its skills and authenticated MCP connection are separate from the Python environment running these experiments.
+
+## 10. Repeat sender and receiver discovery across templates
+
+Use sections 1–3 and 8. When the resident worker is idle at qwen>, update its checkout in a second shell:
+
+    git -C /root/head-jlens-tracing pull --ff-only origin main
+
+At qwen> enter:
+
+    cross_search
+
+Use the printed run directory. In the monitoring shell set run_dir to that path, then:
+
+    tail -F "$run_dir/progress.log"
+
+After the worker returns, check status and archive:
+
+    py=/root/head-jlens-tracing/.venv/bin/python
+    cat "$run_dir/status.json"
+    "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+    "$py" -m zipfile -t "${run_dir}-results.zip"
+
+Both endpoints use identical scenes and the paired generated-answer gate. Development uses 60 families, validation 10 and held-out testing 20. Families are disjoint within this run but the underlying assignment vocabulary has appeared in prior research. Discovery and test use the answer-preserving double swap in both directions. Each template independently ranks signed donor-versus-recipient locker selectivity for all 16 heads at each eligible sender layer and token. Layer 31 has no later receiver. Each of the top three sender sites plus the historical sender is patched on development; all heads in all later lens layers at causally reachable positions compete by mean signed locker-score change. Keep the top two receiver sites per sender. These are site rankings; the same head may occur at different positions.
+
+Positions are keyed by semantic span (including the owner or locker identity for each fact) and fractional token offset inside that span. All native positions are scanned. Ranking requires coverage across all development comparisons. Cross-template transfer rounds to the nearest token in the matched span; this is approximate for different wording. Inspect source_position and receiver_position in test.jsonl, including causally_reachable when changed fact order reverses positions.
+
+selection.json freezes the union before test. Both templates evaluate every frozen pair with the full donor head vector. The historical L31H8 answer-boundary readout for every sender permits direct comparison on a common target. summary.json contains family-bootstrap estimates. crossover.json measures the test interaction between template and development winner on that common target; identical winners imply zero interaction by construction. Discovery rankings remain available in sources-*.json and receivers-*.jsonl. Successful status is cross_search_complete.
