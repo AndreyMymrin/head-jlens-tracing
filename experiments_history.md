@@ -1,0 +1,35 @@
+# Experiment history
+
+Append a dated entry whenever a new results directory is analyzed. Record the checkpoint, data split, intervention, controls, primary measurements, uncertainty and interpretation. Link the run artifacts and distinguish exploratory findings from tests specified before a run. Artifact links resolve in a checkout containing the corresponding results directories.
+
+## 2026-12-09 — Discovery of a locker-sensitive head pair
+
+**Question.** Can a head selected for its readout of an intermediate locker causally change a later head’s locker readout on the name → locker → color task?
+
+**Design.** Qwen3.5-4B answered directly with written thinking disabled. The generated-answer gate required both colors to be correct on at least 80% of changed-answer validation pairs. On 320 training pairs, we ranked source heads and positions by how strongly their relative locker J-scores tracked the swapped assignment. This selected L27H11 at the question subject. On 40 test pairs from 10 families, we interpolated this head’s activation toward its donor activation and read downstream heads at the answer boundary. L27H10 was the random same-layer control. Head and layer indices are zero-based.
+
+**Results.** Validation passed at 40/40 pairs. Both clean prompts were answered correctly on all 40 test pairs. L31H8 emerged during inspection of the test results. Its mean donor-minus-recipient locker-score change at interpolation strengths 0, 0.25, 0.50, 0.75 and 1 was 0.000, +0.046, +0.084, +0.159 and +0.189. The control at full strength gave +0.020. The candidate exceeded the control at full strength in all ten family means. No generated color switched. The mean lowercase color-margin change at full strength was −0.0047 (95% family-bootstrap interval −0.025 to +0.014); 38/40 baseline answers began with an uppercase letter.
+
+**Interpretation.** The pilot nominated L27H11 and L31H8 for replication. Receiver selection was exploratory, and the ownership swap changed both the locker and the correct color.
+
+[Gate](results/qwen35-4b-20261209T145925Z-results/gate.json) · [Source selection](results/qwen35-4b-20261209T145925Z-results/selection.json) · [Downstream records](results/qwen35-4b-20261209T145925Z-results/downstream.jsonl) · [Family curves](results/qwen35-4b-20261209T145925Z-results/pilot-family-curves.csv) · [Output summary](results/qwen35-4b-20261209T145925Z-results/summary.csv)
+
+## 2026-12-10 — Fixed-head replication and locker specificity
+
+**Design.** We fixed the checkpoint at Qwen3.5-4B revision 851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a, the two heads and their pilot positions. We excluded all 100 pilot families and used 10 fresh validation families and 20 fresh test families. Each test family supplied two queried people, three swap conditions and two directions (240 contrasts). At full strength we compared L27H11 with the mean of source heads 2, 6 and 10 in layer 27. The output margin combined valid lowercase and capitalized color tokens.
+
+**Primary result.** The gate passed at 40/40 pairs. The table gives the change in L31H8’s alternate-minus-recipient locker readout after the source patch, subtracting the matched mean control-head change. Intervals are 95% bootstrap intervals over whole test families.
+
+| Donor swap | Correct answer | Mean | Interval |
+|---|---|---:|---:|
+| Ownership only | Changes | +0.224 | +0.172 to +0.276 |
+| Contents only | Changes | −0.014 | −0.031 to +0.001 |
+| Ownership and contents | Stays fixed | +0.221 | +0.170 to +0.271 |
+
+The prespecified double-swap minus contents-only contrast was +0.235 (+0.178 to +0.289). In the double swap, the unadjusted mean receiver response increased from 0.000 to +0.074, +0.114, +0.171 and +0.229 across the five interpolation strengths.
+
+**Output and restoration.** No generated color switched across 2,960 intervention records. On ownership swaps, the clean donor–recipient color-margin difference averaged +19.26; the full-strength source-minus-controls margin change averaged +0.0009 (−0.0049 to +0.0065). Restoring L31H8 to its clean activation during the source intervention gave a free-minus-restored margin difference of −0.0008 (−0.0086 to +0.0075). All 80 final-residual positive controls reproduced donor logits exactly.
+
+**Interpretation.** Intervening on L27H11 reproducibly changed L31H8’s locker readout even when the correct answer stayed fixed. The intervention transferred an entire head activation. Which component carries the signal, how it reaches the receiver, and whether it contributes to answer selection remain open. Compensation was not tested.
+
+[Gate](results/qwen-replication-20261210T115941Z-results/gate.json) · [Family-level summary](results/qwen-replication-20261210T115941Z-results/summary.csv) · [Intervention records](results/qwen-replication-20261210T115941Z-results/interventions.jsonl) · [Positive controls](results/qwen-replication-20261210T115941Z-results/positive_controls.jsonl)
