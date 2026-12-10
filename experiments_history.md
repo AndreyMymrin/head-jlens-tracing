@@ -33,3 +33,15 @@ The prespecified double-swap minus contents-only contrast was +0.235 (+0.178 to 
 **Interpretation.** Intervening on L27H11 reproducibly changed L31H8’s locker readout even when the correct answer stayed fixed. The intervention transferred an entire head activation. Which component carries the signal, how it reaches the receiver, and whether it contributes to answer selection remain open. Compensation was not tested.
 
 [Gate](results/qwen-replication-20261210T115941Z-results/gate.json) · [Family-level summary](results/qwen-replication-20261210T115941Z-results/summary.csv) · [Intervention records](results/qwen-replication-20261210T115941Z-results/interventions.jsonl) · [Positive controls](results/qwen-replication-20261210T115941Z-results/positive_controls.jsonl)
+
+## 2026-12-10 — Locker directions, receiver mixing and head selection
+
+The pinned Qwen checkpoint completed the mechanism run. The reused validation gate passed 40/40. Development used 80 pilot training families. The 14 remaining unseen families yielded 168 directional contrasts, 3,192 intervention records, 1,344 receiver recombinations and 168 paired attention patterns. The primary condition changes ownership and contents together, preserving the correct color.
+
+**Source direction.** In the primary condition, the mean L31H8 locker-margin changes for full, projected, orthogonal-remainder and norm-matched random L27H11 interventions were +0.2185, +0.2057, −0.0049 and −0.0060. Projection exceeded random in all 14 family means; the paired difference was +0.2117 (95% family-bootstrap interval +0.1599 to +0.2616; 5,000 resamples, seed 42). Projection minus full was −0.0128 (−0.0325 to +0.0077). The axes were development-set differences between locker-specific centroids, one direction per locker contrast.
+
+**Receiver decomposition.** Using patched values alone yielded +0.2214, attention weights alone +0.0034, output gate alone −0.0059, and all three together +0.2185. The value-only minus attention-only difference was positive in every family (+0.2180; +0.1708 to +0.2608). Mean attention total-variation distance at the answer boundary was 0.0054. These are reconstructed head readouts under the full source patch. The route through intermediate layers and any contribution to the generated color remain open.
+
+**Benchmark.** All three development rankings selected head 11, the strongest held-out L27 source in the primary condition. Across all 16 heads, Spearman correlations were 0.362 for head J-lens, 0.259 for direct logits and 0.515 for activation norm. Under ownership-only swaps the corresponding correlations were 0.550, 0.315 and 0.479. This benchmark provides no consistent advantage for head J-lens in source selection.
+
+[Direction results](results/qwen-mechanism-20261210T131208Z-results/direction.json) · [Receiver decomposition](results/qwen-mechanism-20261210T131208Z-results/mix_summary.json) · [Rank benchmark](results/qwen-mechanism-20261210T131208Z-results/benchmark.json) · [Paired interventions](results/qwen-mechanism-20261210T131208Z-results/effects.jsonl)
