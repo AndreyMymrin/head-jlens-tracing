@@ -13,6 +13,7 @@ requires-python = ">=3.11"
 gpu = ["torch>=2.7", "transformers>=4.51,<6"]
 quantization = ["accelerate>=1", "bitsandbytes>=0.45,<0.49"]
 dev = ["pytest>=8"]
+lens-fit = ["pyarrow>=15"]
 notebooks = ["ipykernel>=6", "jupyterlab>=4"]
 
 [tool.setuptools.packages.find]

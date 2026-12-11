@@ -364,3 +364,132 @@ The root contains `protocol.json`, the pinned manifest, comparison JSON/CSV and 
   echo "${run_dir}-results.zip"
 )
 ~~~
+
+
+## 11. Fit and audit head J-lens for Qwen3.5-9B
+
+This stage estimates a new lens; it does not fine-tune the language model. It reuses the vendored [Merlo estimator](https://github.com/filippo-merlo/head_level_jlens) at the input of `o_proj`, after Qwen's attention output gate. The pinned 9B checkpoint has eight full-attention layers (3, 7, ..., 31), each with 16 heads of width 256. Each fitted matrix is 4096 x 4096; each head uses its corresponding 256 columns. DeltaNet blocks are traversed by gradients but do not get ordinary attention-head lenses.
+
+Fitting is much more expensive than behavioral inference. Start with the smoke run below. Default `--dim-batch 4` limits replicated backward graph memory, but fit feasibility/throughput on A40 has not been measured. A100/H100 80 GB offers more memory headroom. There is no automatic quantization or CPU offload. On CUDA OOM, resume with `--dim-batch 2` or `1`; on a larger card, a larger batch can reduce loop overhead. This changes execution batching, not the estimator. Do not infer completion time from inference speed; `convergence.csv` records seconds per prompt and the log reports backward-batch progress.
+
+### Update environment and freeze the corpus
+
+First release/quit any resident model. Use sections 1–3 for a new pod and retain `/workspace/results/three-hop-models.json` from the behavioral comparison. This stage requires the exact 9B revision `c202236235762e1c871ad0ccb60c8ee5ba337b9a` and rejects another checkpoint. Do not update the Python environment midway through a resumable fit.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  git pull --ff-only origin main
+  unset PYTHONPATH HF_HUB_OFFLINE
+  export HF_HOME=/workspace/.cache/huggingface
+  export HF_HUB_CACHE="$HF_HOME/hub"
+  py="$PWD/.venv/bin/python"
+  "$py" -m pip install -e '.[lens-fit]'
+  "$py" -c 'import torch, jlens, pyarrow; assert torch.cuda.is_available(); assert torch.cuda.is_bf16_supported()'
+  "$py" -m pip check
+  test -s /workspace/results/three-hop-models.json
+  "$py" -m head_jlens_tracing.jlens.fit_9b prepare \
+    --corpus /workspace/data/qwen9b-jlens-corpus.json
+)
+~~~
+
+Preparation downloads the Wikitext parquet with curl, checks the upstream hash, deduplicates texts and freezes its dataset revision and exact draw. An existing corpus JSON is reused. Training uses the first 1,000 texts; validation and numerical preflight use separate texts. Disjointness is checked again after tokenization/truncation. This is a new deduplicated corpus draw, not a byte-identical reproduction of the published 4B fit. The JSON, model manifest and token IDs are copied into every run for provenance. If checkpoint cache files need repair, use section 9's `prepare` command before going offline; the fitting command verifies the pinned 9B files before loading.
+
+### Smoke run: two training texts
+
+Use tmux for long runs. Enter these commands in the shell, not at `qwen>`. The fitting process loads the model once and keeps it through preflight, fitting and validation.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  run_dir="/workspace/results/qwen9b-jlens-smoke-$(date -u +%Y%m%dT%H%M%SZ)"
+  printf '%s\n' "$run_dir" | tee /workspace/results/latest-qwen9b-jlens-smoke.txt
+  .venv/bin/python -u -m head_jlens_tracing.jlens.fit_9b run \
+    --manifest /workspace/results/three-hop-models.json \
+    --corpus /workspace/data/qwen9b-jlens-corpus.json \
+    --run-dir "$run_dir" --train-prompts 2 --validation-prompts 1 --dim-batch 4
+)
+~~~
+
+The smoke artifact is explicitly marked `smoke_only: true`. It checks actual backward compatibility and serialization on the installed runtime, but it is not a production lens. Inspect `preflight.json`, `status.json`, `convergence.csv`, `fit_resources.json` (peak GPU memory and fit-loop time) and validation outputs before committing to the full budget. The fitted matrix remains position-pooled, not a learned head-to-head map.
+
+### Full fit: 1,000 training texts
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  run_dir="/workspace/results/qwen9b-jlens-fit-$(date -u +%Y%m%dT%H%M%SZ)"
+  printf '%s\n' "$run_dir" | tee /workspace/results/latest-qwen9b-jlens-fit.txt
+  .venv/bin/python -u -m head_jlens_tracing.jlens.fit_9b run \
+    --manifest /workspace/results/three-hop-models.json \
+    --corpus /workspace/data/qwen9b-jlens-corpus.json \
+    --run-dir "$run_dir" --train-prompts 1000 --validation-prompts 4 --dim-batch 4
+)
+~~~
+
+The model is frozen, in evaluation mode, BF16, eager attention, no KV cache and no explicit thinking. Raw corpus fitting uses no chat template or forced extra BOS; task validation uses the existing chat template with `enable_thinking=False`. Source/target estimator positions are 16 through the penultimate token of 128-token inputs. The fit averages Jacobians in FP32, with a fixed budget rather than an early-stopping convergence claim. `head_jlens.pt` is saved in FP32 in the standard JacobianLens format (about 512 MiB), with a SHA-256/checkpoint sidecar. A separate accumulator checkpoint is similar in size and is saved atomically after every completed prompt. Keep several GB of free persistent storage including archive space.
+
+### Monitor and resume
+
+From a second terminal:
+
+~~~bash
+run_dir=$(cat /workspace/results/latest-qwen9b-jlens-fit.txt)
+tail -F "$run_dir/progress.log"
+# In another terminal:
+# watch -n 10 "cat '$run_dir/status.json'; tail -n 3 '$run_dir/convergence.csv'; nvidia-smi"
+~~~
+
+For smoke monitoring, read `latest-qwen9b-jlens-smoke.txt` instead. `progress.log` reports verification, preflight, backward batches within each prompt, completed prompts and each validation layer. `status.json` identifies the stage; it is not a live process heartbeat. A forcibly killed process can leave its last stage status. Completed validation items are saved atomically and reused on resume. The CSV may contain a replayed row if interruption occurred between logging and checkpointing; `fit.ckpt.pt` is authoritative for accumulated counts.
+
+Resume the same run with exactly the same prompt budgets, corpus and runtime. Only `--dim-batch` may change; a source/protocol/runtime identity mismatch is rejected. Do not run two workers against the same directory.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  run_dir=$(cat /workspace/results/latest-qwen9b-jlens-fit.txt)
+  .venv/bin/python -u -m head_jlens_tracing.jlens.fit_9b run \
+    --manifest /workspace/results/three-hop-models.json \
+    --corpus /workspace/data/qwen9b-jlens-corpus.json \
+    --run-dir "$run_dir" --train-prompts 1000 --validation-prompts 4 \
+    --dim-batch 2 --resume
+)
+~~~
+
+### What validation establishes
+
+- Structural preflight checks model geometry, head-write additivity and the local chain rule `grad_z = grad_xmid @ W_O` at every full-attention layer. Structural failure stops fitting. Thresholds are numerical tolerances, not scientific quality thresholds.
+- Held-out validation uses four Wikitext texts and four original mechanistic **development** scenes, never mechanistic test scenes. Each prompt audits four heads per layer, rotating so all 16 heads are covered across four prompts. These development scenes are now used for lens diagnostics and must not be described as untouched final evaluation data.
+- Each audit perturbs a head in a deterministic random direction at two positions. At the middle position the target is the sum of valid final residual positions, matching the estimator's target pooling. At the answer boundary the target is the last final residual only: this separately measures extrapolation to a position excluded from fitting. Do not combine these modes as one accuracy measure.
+- Central differences at relative perturbation scales 0.1 and 0.2 are compared with `J_head @ v`, direct `W_O_head @ v` and a deliberately wrong-head lens. Raw metrics include cosine, relative error, response norm, step-size stability and a projected finite-difference comparison against exact local autograd. BF16 cancellation/nonlinearity can limit this audit; unstable differences must not be interpreted as accurate derivatives.
+- `validation.json` and `validation_summary.json/.csv` preserve domain/layer/position distinctions. This validates transport, not vocabulary calibration or successful concept transfer. Four prompts per domain give limited directional coverage. No universal quality threshold is invented: completion status is `fit_and_audit_complete`, with `quality_approved: false` until results are reviewed. A lens can pass structural checks and still be poor at early layers or task positions.
+
+### Save all artifacts and download one ZIP
+
+~~~bash
+(
+  set -euo pipefail
+  unset PYTHONPATH
+  run_dir=$(cat /workspace/results/latest-qwen9b-jlens-fit.txt)
+  cat "$run_dir/status.json"
+  py=/root/head-jlens-tracing/.venv/bin/python
+  "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+  "$py" -m zipfile -t "${run_dir}-results.zip"
+  echo "${run_dir}-results.zip"
+)
+~~~
+
+Use the smoke pointer to archive the smoke run. Keep both `head_jlens.pt` and `head_jlens.json` together. Future local consumers can call `head_jlens_tracing.jlens.fit_9b.load_artifact(path)` to verify checkpoint, dimensions, prompt count and checksum; no HF upload is required. This stage does not silently replace the existing 4B mechanistic pipeline or select 9B circuit heads. Review this fit's diagnostics before connecting its artifact to the next mechanistic experiment.

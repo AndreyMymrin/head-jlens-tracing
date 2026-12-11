@@ -134,6 +134,9 @@ def jacobian_for_prompt(
                 rows = grad[:n_dims, positions, :].float().mean(dim=1)
                 jacobians[anchor][dim_start : dim_start + n_dims, :] = rows.cpu()
             del grads
+            if pass_idx == 0 or (pass_idx + 1) % max(1, n_passes // 16) == 0 or pass_idx + 1 == n_passes:
+                logger.info("Jacobian backward batch %d/%d (output dimensions %d/%d)",
+                            pass_idx + 1, n_passes, min(dim_start + n_dims, d_model), d_model)
 
     return jacobians, seq_len, n_valid_positions
 

@@ -153,3 +153,8 @@ Read summary.csv for family-bootstrap intervals. The both_minus_contents row com
 Generate the original pilot figure and CSV locally (requires matplotlib):
 
     python -m head_jlens_tracing.experiments.pilot_curves results/qwen35-4b-20261209T145925Z-results
+
+
+### Qwen3.5-9B head J-lens fitting
+
+[RunPod.md, section 11](RunPod.md#11-fit-and-audit-head-j-lens-for-qwen35-9b) covers a pinned, resumable local fit and its numerical and held-out transport audits. Start with the two-text smoke run before the 1,000-text fit. The resulting matrices cover all 16 heads in each of the eight full-attention layers. The frozen model is not fine-tuned; this estimates the original position-pooled head J-lens, not a head-to-head lens. GPU feasibility and lens quality must be established from the saved smoke and validation results.

@@ -231,6 +231,13 @@ LENSES: dict[str, LensSpec] = {
             1000: "249929f24139c4f2722645cc0308ff5fd509455240db5890391c369094a74fa6",
         },
     ),
+    # Locally fitted only: no published 9B lens or recorded digest is assumed.
+    "qwen3.5-9b": LensSpec(
+        key="qwen3.5-9b", hf_model_id="Qwen/Qwen3.5-9B", lens_file="",
+        n_layers=32, d_model=4096, n_heads=16, head_dim=256,
+        n_prompts_fitted=0, attention_layers=tuple(range(3, 32, 4)),
+        fit_dim_batch=4,
+    ),
     # Every block has attention (29 sliding-window, 5 global; the window exceeds the
     # 128-token prompts so the distinction never acts). The attention output is
     # RMS-normalised before it joins the residual stream, hence ``post_attention_norm``.
