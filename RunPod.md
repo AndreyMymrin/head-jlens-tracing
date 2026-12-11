@@ -229,3 +229,64 @@ At the qwen> prompt enter a stage such as value_positions. The first stage loads
 
 Enter the new experiment module name. Each stage must accept main(argv, session_factory=...) and use the factory for the shared checkpoint. The worker imports project modules afresh; the resident model, tokenizer and original session methods stay live. Restart the worker for runtime, dependency, loader or model implementation changes. Use release to unload the model, or quit to exit. Stopping the pod loses GPU memory.
 
+
+## 9. Compare Qwen3-8B and Qwen3.5-9B on the original three-hop gate
+
+Run this stage in a separate terminal. In an existing resident worker, enter release first to free the 4B model. Install the environment using section 1. This behavioral stage needs no fitted lens. It evaluates exactly the original 12 validation families, 48 prompts and two sets of 24 pairs. The prompt, parser, greedy decoding and eight-token generation limit match the 4B run. Both Qwen templates receive enable_thinking=False.
+
+### Download and verify
+
+The first prepare invocation resolves current Hub revisions and saves them in the manifest. Later invocations reuse those exact revisions and repair only invalid files. It checks upstream SHA-256 for large files and Git blob hashes for metadata, then verifies JSON, tokenizer, chat template and shard inventory. It leaves the model on disk. Keep the manifest on /workspace along with the cache.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  git pull --ff-only origin main
+  unset PYTHONPATH HF_HUB_OFFLINE
+  export HF_HOME=/workspace/.cache/huggingface
+  export HF_HUB_CACHE="$HF_HOME/hub"
+  .venv/bin/python -m head_jlens_tracing.experiments.compare_three_hop prepare     --manifest /workspace/results/three-hop-models.json
+)
+~~~
+
+### Run the comparison offline
+
+Each model runs in a separate child process, releasing GPU allocations before the next loads. A failed gate is a valid result and the second model still runs. A technical error is recorded as comparison_incomplete and the other model is still attempted. Use a new run directory on retry.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  run_dir="/workspace/results/three-hop-comparison-$(date -u +%Y%m%dT%H%M%SZ)"
+  printf '%s\n' "$run_dir" | tee /workspace/results/latest-three-hop-comparison.txt
+  .venv/bin/python -m head_jlens_tracing.experiments.compare_three_hop run     --manifest /workspace/results/three-hop-models.json --run-dir "$run_dir"
+)
+~~~
+
+Follow the active model from a second shell (replace qwen3-8b with qwen3.5-9b for the second model):
+
+~~~bash
+run_dir=$(cat /workspace/results/latest-three-hop-comparison.txt)
+tail -F "$run_dir/qwen3-8b-console.log"
+~~~
+
+The parent saves comparison.json and comparison.csv. Model subdirectories contain checkpoint metadata, exact prompts and rendered templates, raw generations, gate.json and summary.json. Report both paired accuracies and individual accuracy. Each gate requires 20/24 fully correct pairs. The existing 4B baseline is 16/24 ownership pairs, 17/24 rule pairs and 39/48 individual answers. This comparison selects a model; confirm the selected model on additional reserved families before fitting its lens.
+
+Archive after completion, including an incomplete comparison for diagnosis:
+
+~~~bash
+(
+  set -euo pipefail
+  unset PYTHONPATH
+  run_dir=$(cat /workspace/results/latest-three-hop-comparison.txt)
+  cat "$run_dir/comparison.json"
+  py=/root/head-jlens-tracing/.venv/bin/python
+  "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+  "$py" -m zipfile -t "${run_dir}-results.zip"
+  echo "${run_dir}-results.zip"
+)
+~~~
