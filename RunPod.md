@@ -1,8 +1,148 @@
 # Running the three-hop series on Runpod
 
-For a fresh pod follow sections 1–3 of [the environment and cache runbook](RunPod_two_hop.md). The same Qwen checkpoint, verified lens and virtual environment are used here. The old two-hop launch commands remain in that archive.
+For a fresh pod, follow sections 1–3, then launch three_hop using section 4. Section 5 covers monitoring and archiving. Sections 7–8 describe sequential and resident GPU sessions; the sequential example uses earlier two-hop stages. For the three-hop series, use the resident worker or standalone command in section 4.
 
-## Launch with the resident worker
+Use one L40S (48 GB), a CUDA 12.8-compatible NVIDIA driver, Python 3.11 with venv, Git and curl. Run the Bash blocks in order. Keep the checkout and virtual environment under /root and cache and results on persistent /workspace storage. A replacement pod may lose /root. Mount the same persistent volume to reuse verified downloads.
+
+## 1. Prepare the checkout and interpreter
+
+The editable build writes metadata into the checkout. The previous installation failed on the mounted volume, and later shells picked up /usr/local/bin/python. Keep the checkout in /root and use the explicit venv interpreter in every command. This block works for a fresh clone or an existing main checkout. Resolve any Git conflict before continuing.
+
+~~~bash
+(
+  set -euo pipefail
+  repo=/root/head-jlens-tracing
+  if [[ ! -d "$repo/.git" ]]; then
+    git clone https://github.com/AndreyMymrin/head-jlens-tracing.git "$repo"
+  fi
+  cd "$repo"
+  test "$(git branch --show-current)" = main
+  git pull --ff-only origin main
+  test -f src/head_jlens_tracing/experiments/replication.py
+  unset PYTHONPATH
+  export CUBLAS_WORKSPACE_CONFIG=:4096:8
+  export PIP_CACHE_DIR=/root/.cache/pip
+  mkdir -p /workspace/results /workspace/.cache/huggingface
+  bash scripts/runpod/setup.sh
+  .venv/bin/python -m pip install 'transformers>=5.8,<6' 'jlens @ git+https://github.com/anthropics/jacobian-lens.git'
+  .venv/bin/python -m pip check
+  .venv/bin/python -c 'import sys, torch, transformers; from jlens import JacobianLens, from_hf; assert torch.cuda.is_available(); print(sys.executable, torch.__version__, transformers.__version__, torch.cuda.get_device_name(0))'
+  .venv/bin/python -m pytest -q
+)
+~~~
+
+## 2. Verify and repair the persistent cache
+
+The Hub reported completed transfers even though the snapshot contained unreadable JSON, missing or incomplete shards, a nonfunctional chat template and an empty lens. The underlying storage or transport cause was not established. The following block checks files against pinned upstream metadata and downloads only missing or mismatched content via HTTPS. Allow space for a temporary copy of the largest file. Do not run two repairs against the same snapshot at once. The model and lens are public.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH HF_HUB_OFFLINE
+  export HF_HOME=/workspace/.cache/huggingface
+  export HF_HUB_CACHE="$HF_HOME/hub"
+  .venv/bin/python -u - <<'PY'
+import fnmatch
+import hashlib
+import json
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+from urllib.parse import quote
+
+from huggingface_hub import HfApi
+
+hub = Path(os.environ["HF_HUB_CACHE"])
+model = "Qwen/Qwen3.5-4B"
+model_rev = "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a"
+lens = "fmerlo/head-level-jlens"
+lens_rev = "31a6a7de1c381ebe3afebcbf0d7dd5e7aca519d6"
+lens_file = "qwen3.5-4b_Jzfit_n1000.pt"
+
+def verified(path, meta):
+    if not path.is_file() or path.stat().st_size != meta.size:
+        return False
+    if meta.lfs:
+        with path.open("rb") as stream:
+            return hashlib.file_digest(stream, "sha256").hexdigest() == meta.lfs.sha256
+    data = path.read_bytes()
+    header = f"blob {len(data)}".encode() + bytes([0])
+    return hashlib.sha1(header + data).hexdigest() == meta.blob_id
+
+def prepare(repo, revision, patterns):
+    cache = hub / ("models--" + repo.replace("/", "--"))
+    snapshot = cache / "snapshots" / revision
+    info = HfApi().model_info(repo, revision=revision, files_metadata=True)
+    assert info.sha == revision
+    for meta in info.siblings:
+        name = meta.rfilename
+        if "/" in name or not any(fnmatch.fnmatchcase(name, p) for p in patterns):
+            continue
+        path = snapshot / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if verified(path, meta):
+            print("Verified", name)
+            continue
+        print("Repairing", name)
+        fd, tmp = tempfile.mkstemp(dir=path.parent)
+        os.close(fd)
+        try:
+            url = f"https://huggingface.co/{repo}/resolve/{revision}/{quote(name)}?download=true"
+            subprocess.run(["curl", "-fL", "--retry", "3", "-o", tmp, url], check=True)
+            if not verified(Path(tmp), meta):
+                raise ValueError(f"Download failed integrity check: {name}")
+            os.replace(tmp, path)
+        finally:
+            Path(tmp).unlink(missing_ok=True)
+    return snapshot
+
+snapshot = prepare(model, model_rev, ["*.json","*.safetensors","*.model","*.jinja","merges.txt","tokenizer*"])
+for p in snapshot.glob("*.json"):
+    json.loads(p.read_bytes())
+index = json.loads((snapshot/"model.safetensors.index.json").read_bytes())
+assert all((snapshot/name).is_file() for name in set(index["weight_map"].values()))
+lens_dir = prepare(lens, lens_rev, [lens_file])
+assert (lens_dir/lens_file).is_file()
+# The project requests this lens via main. Bind its offline cache to the verified revision.
+ref = lens_dir.parents[1] / "refs" / "main"
+ref.parent.mkdir(parents=True, exist_ok=True)
+ref.write_text(lens_rev)
+PY
+)
+~~~
+
+## 3. Test the actual offline loaders before paying for validation
+
+The standard CUDA preflight did not exercise the tokenizer, chat template or lens. Replication normally loads the lens only after the behavioral gate. This check also loads the model on the GPU and releases it when Python exits.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  .venv/bin/python - <<'PY'
+from head_jlens_tracing.experiments.pipeline import Session
+from head_jlens_tracing.inference import encode_prompt
+from head_jlens_tracing.jlens.merlo.config import LENSES, jz_path
+from head_jlens_tracing.jlens.merlo.model import load_jz
+
+s = Session("qwen3.5-4b", False, revision="851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a")
+question = "What color is grass?"
+rendered, inputs = encode_prompt(s.tok, question, s.style)
+assert question in rendered and inputs.input_ids.shape[-1] > 0
+spec = LENSES["qwen3.5-4b"]
+lens = load_jz(spec, jz_path(spec, n_prompts=1000))
+assert len(lens.source_layers) == 8
+print("Model, non-thinking prompt and eight-layer lens verified.")
+PY
+)
+~~~
+
+## 4. Launch with the resident worker
 
 From a second terminal, while the worker is idle, update the exact checkout it uses:
 
@@ -25,7 +165,7 @@ Enter three_hop at its prompt. Use tmux if disconnecting. For one standalone run
     run_dir="/workspace/results/three-hop-$(date -u +%Y%m%dT%H%M%SZ)"
     .venv/bin/python -m head_jlens_tracing.experiments.three_hop --run-dir "$run_dir"
 
-## Watch and archive
+## 5. Watch and archive
 
 Set run_dir to the directory printed by resident in a separate terminal:
 
@@ -38,10 +178,54 @@ After completion:
     "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
     "$py" -m zipfile -t "${run_dir}-results.zip"
 
-## Experimental design
+## 6. Experimental design
 
 The stage generates 12 validation, 60 development and 32 test families with disjoint IDs. Facts give all three mappings in shuffled order. The question asks only for the final color. A shared validation set yields 24 ownership-swap pairs and 24 rule-swap pairs with distinct colors. Each check requires at least 20 fully correct pairs. A failed gate saves raw answers and stops before lens loading.
 
 Development selects A at the queried name across all attention layers with room for two later attention layers. The fitted locker centroids define a direction; amplitude is the mean distance between distinct centroids. For each family, both rule contexts get exactly the same signed perturbation. B is selected by the rule-oriented item-margin change at the subject or answer boundary, with at least one later attention layer. Selection also records the unrestricted best receiver and a reachable downstream item readout C. The independent linear readout uses item centroids from clean development B activations. All sites and parameters are frozen before test. C is a readout of propagation; changes at B alone do not identify where the item lookup was computed.
 
 Test uses answer-preserving and answer-changing assignments, both rule orientations, an equal-norm random sender direction, clean B restoration and same-layer control-head restoration. Inspect both raw rule orientations in test.jsonl: the primary hypothesis predicts opposite signs in the fixed item contrast. summary.json averages the signed effect across rule orientations and bootstraps whole families. A positive oriented mean alone can arise from an effect in only one orientation. For mediation compare the free-minus-restored change at C with the matched-head control. The color margin is behaviorally interpretable primarily on distinct-color trials; same-color trials track the same diagnostic color contrast although the correct answer stays fixed. test.jsonl includes clean generated answers; patched output is measured by color margin. Successful status is three_hop_complete.
+
+## 7. Run several experiments with one GPU model load
+
+After the environment and cache preflight, start one process for the desired stages in order:
+
+~~~bash
+cd /root/head-jlens-tracing
+unset PYTHONPATH
+export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+py="$PWD/.venv/bin/python"
+"$py" -c 'from scipy.stats import spearmanr' || "$py" -m pip install scipy
+batch="/workspace/results/qwen-sequence-$(date -u +%Y%m%dT%H%M%SZ)"
+echo "$batch"
+"$py" -m head_jlens_tracing.experiments.sequence --run-dir "$batch" mechanism value_positions
+~~~
+
+Available stages are replication, mechanism and value_positions. Weights and tokenizer stay resident by default. Each stage still verifies its behavioral gate and loads its own lens. A failed gate or exception stops the sequence. Add --release-between to unload weights between stages for memory diagnostics. Process exit releases the model after the last stage. A separate shell invocation starts a new process and loads weights again.
+
+Follow progress.log in the current numbered stage directory. To archive a stage, pass that directory to the usual archive command, for example:
+
+    "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$batch/02-value_positions"
+
+## 8. Keep Qwen on the GPU while designing the next experiment
+
+Use the same running pod and checkout throughout. Billing continues while it waits. After setup and cache verification, open a persistent terminal:
+
+    tmux new -s qwen
+
+Inside tmux:
+
+    cd /root/head-jlens-tracing
+    unset PYTHONPATH
+    export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+    export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+    .venv/bin/python -m head_jlens_tracing.experiments.resident
+
+At the qwen> prompt enter a stage such as value_positions. The first stage loads Qwen. After it returns to the prompt, leave the process running. Copy the printed run directory for monitoring and archiving using section 5. Detach with Ctrl+B then D. After publishing new experiment code, update from a second shell while the worker is idle:
+
+    git -C /root/head-jlens-tracing pull --ff-only origin main
+    tmux attach -t qwen
+
+Enter the new experiment module name. Each stage must accept main(argv, session_factory=...) and use the factory for the shared checkpoint. The worker imports project modules afresh; the resident model, tokenizer and original session methods stay live. Restart the worker for runtime, dependency, loader or model implementation changes. Use release to unload the model, or quit to exit. Stopping the pod loses GPU memory.
+
