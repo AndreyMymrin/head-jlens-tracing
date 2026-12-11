@@ -290,3 +290,77 @@ Archive after completion, including an incomplete comparison for diagnosis:
   echo "${run_dir}-results.zip"
 )
 ~~~
+
+
+## 10. Independent larger behavioral confirmation: Qwen3-8B and Qwen3.5-9B
+
+Use this after the pilot comparison. Keep the section 9 model manifest to preserve checkpoint revisions. No head J-lens is loaded. Release any resident model first (`release` at its prompt), then run from a shell, not from the resident prompt. The comparison loads each model once and releases it before loading the next.
+
+The original task admits 144 canonical assignment families. The existing validation/development/test splits reserve 104; this suite uses all 40 remaining families, excluding every reserved family. Each gets eight deterministic new color/order variants (seed 20261211): 320 scenes, 1,280 generated answers per model, and 640 ownership plus 640 rule pairs. Both models receive identical scenes. The question, facts, parser, greedy eight-token generation and disabled thinking are unchanged. Each paired endpoint must reach at least 512/640 (80%); both answers in each pair must be correct. This gate still uses point accuracy, not a confidence-bound threshold.
+
+Variants of the same assignment are dependent. `uncertainty.json` reports 95% percentile bootstrap intervals resampling the 40 whole assignment clusters, including all their variants and paired answers. It does not claim 320 independent assignments or generalization to new vocabulary. Do not select a favorable seed after seeing results. The mechanistic development/test assignments remain untouched.
+
+### Update and verify cached checkpoints
+
+Use sections 1–3 for a fresh environment. If the manifest is missing, recover `manifest.json` from the pilot comparison archive as `/workspace/results/three-hop-models.json`; do not silently resolve newer checkpoints for this confirmation.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  git pull --ff-only origin main
+  unset PYTHONPATH HF_HUB_OFFLINE
+  export HF_HOME=/workspace/.cache/huggingface
+  export HF_HUB_CACHE="$HF_HOME/hub"
+  test -s /workspace/results/three-hop-models.json
+  .venv/bin/python -m head_jlens_tracing.experiments.compare_three_hop prepare \
+    --manifest /workspace/results/three-hop-models.json
+)
+~~~
+
+### Run both models
+
+Run inside tmux if the terminal may disconnect. Use a new directory on retry; partial raw generations are retained for diagnosis but not resumed.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  run_dir="/workspace/results/three-hop-independent-$(date -u +%Y%m%dT%H%M%SZ)"
+  printf '%s\n' "$run_dir" | tee /workspace/results/latest-three-hop-independent.txt
+  .venv/bin/python -m head_jlens_tracing.experiments.compare_three_hop run \
+    --manifest /workspace/results/three-hop-models.json \
+    --run-dir "$run_dir" --suite independent --seed 20261211 --variants 8
+)
+~~~
+
+### Monitor from a separate terminal
+
+The model console records download verification/loading and then numbered progress through 320 scenes. Each model also writes `progress.log` and appends every generated answer to `generations.jsonl` immediately. Switch the model name below when the second model starts.
+
+~~~bash
+run_dir=$(cat /workspace/results/latest-three-hop-independent.txt)
+tail -F "$run_dir/qwen3-8b-console.log"
+# After the first model finishes:
+# tail -F "$run_dir/qwen3.5-9b-console.log"
+~~~
+
+### Collect and archive
+
+The root contains `protocol.json`, the pinned manifest, comparison JSON/CSV and final status. Each model directory contains the full families, dataset digest, exact rendered prompts, checkpoint metadata, raw answers, gate, summary and cluster uncertainty. A failed behavioral gate is a completed result; a technical error makes the comparison incomplete and returns a nonzero exit code.
+
+~~~bash
+(
+  set -euo pipefail
+  unset PYTHONPATH
+  run_dir=$(cat /workspace/results/latest-three-hop-independent.txt)
+  cat "$run_dir/status.json" "$run_dir/comparison.json"
+  py=/root/head-jlens-tracing/.venv/bin/python
+  "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+  "$py" -m zipfile -t "${run_dir}-results.zip"
+  echo "${run_dir}-results.zip"
+)
+~~~

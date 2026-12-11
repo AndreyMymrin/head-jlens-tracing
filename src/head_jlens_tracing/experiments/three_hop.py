@@ -64,7 +64,7 @@ def inputs(s,f,o,r,same):
 def gate(s,families,root):
     paired=[]
     rule_pairs=[]
-    for f in families:
+    for index,f in enumerate(families,1):
         family_ok={}
         for rule in (0,1):
             correct=[]
@@ -77,7 +77,7 @@ def gate(s,families,root):
                 append(root/"generations.jsonl",dict(family=f["id"],owner=o,rule=rule,raw=raw,expected=expected))
             paired.append(all(correct))
         rule_pairs.extend(family_ok[0,o] and family_ok[1,o] for o in (0,1))
-        logging.info("Validation family %s",f["id"])
+        logging.info("Validation family %d/%d: %s",index,len(families),f["id"])
     passed=all(sum(v)*5>=4*len(v) for v in (paired,rule_pairs))
     save(root/"gate.json",dict(ownership_correct=sum(paired),rule_correct=sum(rule_pairs),pairs_per_check=len(paired),passed=passed))
     return passed

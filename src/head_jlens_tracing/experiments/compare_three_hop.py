@@ -1,4 +1,4 @@
-"""Download, verify and compare Qwen checkpoints on the fixed three-hop gate."""
+"""Compare Qwen checkpoints on pilot or independent three-hop behavioral gates."""
 import argparse
 import csv
 import fnmatch
@@ -92,7 +92,7 @@ def verify(spec, snapshot):
             raise ValueError("Manifest omits weight shards")
 
 
-def run_one(profile,spec,root,cache):
+def run_one(profile,spec,root,cache,suite="pilot",seed=20261211,variants=8):
     import torch
     import transformers
     root.mkdir(parents=True,exist_ok=False)
@@ -101,9 +101,14 @@ def run_one(profile,spec,root,cache):
         handlers=[logging.FileHandler(root/"progress.log"),logging.StreamHandler()])
     try:
         snapshot=cache/("models--"+spec["repo"].replace("/","--"))/"snapshots"/spec["revision"]
+        logging.info("Verifying checkpoint files for %s", profile)
         verify(spec,snapshot)
-        families=dataset()["validation"]
+        from .behavioral_holdout import independent_families, clustered_summary
+        families = independent_families(seed, variants) if suite == "independent" else dataset()["validation"]
+        save(root/"dataset_config.json",dict(suite=suite,seed=seed,variants=variants,
+             families_sha256=hashlib.sha256(json.dumps(families,sort_keys=True).encode()).hexdigest()))
         save(root/"families.json",families)
+        logging.info("Loading %s; suite=%s, scenes=%d", profile, suite, len(families))
         session=Session(profile,True,revision=spec["revision"])
         save(root/"checkpoint.json",dict(profile=profile,revision=spec["revision"],thinking=False,
              max_new_tokens=8,do_sample=False,torch=torch.__version__,transformers=transformers.__version__,
@@ -124,6 +129,7 @@ def run_one(profile,spec,root,cache):
         summary=json.loads((root/"gate.json").read_text())
         summary.update(individual_correct=sum(parse(r["raw"],COLORS)==r["expected"] for r in records),
                        individual_total=len(records),unparseable=sum(parse(r["raw"],COLORS) is None for r in records))
+        save(root/"uncertainty.json",clustered_summary(records,families))
         save(root/"summary.json",summary)
         save(root/"status.json",dict(status="behavior_complete",passed=passed))
     except Exception as exc:
@@ -138,7 +144,12 @@ def main():
     parser.add_argument("--manifest",type=Path,required=True)
     parser.add_argument("--run-dir",type=Path)
     parser.add_argument("--model",choices=MODELS)
+    parser.add_argument("--suite",choices=("pilot","independent"),default="pilot")
+    parser.add_argument("--seed",type=int,default=20261211)
+    parser.add_argument("--variants",type=int,default=8)
     args=parser.parse_args()
+    if args.variants < 1:
+        parser.error("--variants must be positive")
     from huggingface_hub.constants import HF_HUB_CACHE
     cache=Path(HF_HUB_CACHE)
     if args.action=="prepare":
@@ -150,16 +161,19 @@ def main():
     if args.action=="worker":
         if not args.model:
             parser.error("--model is required")
-        run_one(args.model,specs[args.model],args.run_dir,cache)
+        run_one(args.model,specs[args.model],args.run_dir,cache,args.suite,args.seed,args.variants)
         return
     root=args.run_dir.resolve()
     root.mkdir(parents=True,exist_ok=False)
     save(root/"manifest.json",specs)
+    save(root/"protocol.json",dict(suite=args.suite,seed=args.seed,variants=args.variants,
+         paired_threshold=0.8,thinking=False))
     results=[]
     for model in MODELS:
         # Process exit releases all model allocations before loading the next checkpoint.
         command=[sys.executable,"-m",__spec__.name,"worker","--model",model,
-                 "--manifest",str((root/"manifest.json")),"--run-dir",str(root/model)]
+                 "--manifest",str((root/"manifest.json")),"--run-dir",str(root/model),
+                 "--suite",args.suite,"--seed",str(args.seed),"--variants",str(args.variants)]
         with (root/(model+"-console.log")).open("w") as stream:
             completed=subprocess.run(command,stdout=stream,stderr=subprocess.STDOUT)
         if completed.returncode:
