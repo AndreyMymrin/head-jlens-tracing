@@ -39,3 +39,25 @@ Next steps: confirm the unchanged task on a larger, newly generated behavioral s
 Revisions: Qwen3-8B `b968826d9c46dd6066d109eabc6255188de91218`; Qwen3.5-9B `c202236235762e1c871ad0ccb60c8ee5ba337b9a`. Runtime: torch 2.11.0+cu128, transformers 5.27.0.
 
 [Comparison](results/three-hop-comparison-20261211T102610Z-results/comparison.json) · [8B generations](results/three-hop-comparison-20261211T102610Z-results/qwen3-8b/generations.jsonl) · [9B generations](results/three-hop-comparison-20261211T102610Z-results/qwen3.5-9b/generations.jsonl)
+
+
+## 2026-12-11 — Independent larger behavioral confirmation
+
+Run: `three-hop-independent-20261211T110017Z-results`; status `comparison_complete`. Both pinned checkpoints completed on NVIDIA A40, BF16, deterministic eight-token generation, thinking disabled. Seed 20261211 generated eight color/order variants for each of the 40 canonical assignment families excluded from all original validation, development and test splits: 320 scenes and 1,280 answers per model.
+
+Audit of raw records confirmed unique and complete owner/rule combinations, correct expected colors against the generator, identical task prompts between models, matching dataset digests, and no assignment-cluster overlap with the reserved splits. Recomputed metrics matched the saved summaries.
+
+| Model | Individual accuracy | Ownership paired accuracy | Rule paired accuracy | Gate |
+| --- | --- | --- | --- | --- |
+| Qwen3-8B | 917/1280 = 71.64% [69.06, 74.22] | 333/640 = 52.03% [48.13, 56.25] | 357/640 = 55.78% [51.72, 60.00] | Fail |
+| Qwen3.5-9B | 1165/1280 = 91.02% [88.59, 93.13] | 535/640 = 83.59% [79.06, 87.34] | 541/640 = 84.53% [80.63, 87.97] | Pass |
+
+Brackets are 95% percentile bootstrap intervals, resampling 40 whole assignment clusters (2,000 replicates, seed 42). Gate remains the prespecified point threshold: at least 512/640 fully correct pairs for each endpoint. The ownership interval for 9B crosses 80%; do not claim a confidence-bound guarantee or joint 95% assurance for both endpoints. These are intervals under assignment-cluster resampling within this fixed task, not guarantees across tasks, vocabulary or model families.
+
+All four answers were correct in 236/320 scenes for 9B and 125/320 for 8B. Qwen3-8B produced 21 unparseable answers, including locker labels and longer sentence prefixes; Qwen3.5-9B produced none. The 8B failures are not predominantly parsing failures: it had 363 wrong individual answers, of which 342 were parseable wrong colors. Some longer outputs appear truncated under the unchanged eight-token limit; changing the parser or decoding budget would constitute a separate protocol, not a correction to this score.
+
+A paired cluster bootstrap on the same scenes estimated 9B minus 8B differences: individual +19.38 percentage points [16.48, 22.03], ownership +31.56 [27.03, 35.78], rule +28.75 [24.38, 32.97]. The comparison supports selecting 9B for this task and protocol; architecture/training differences prevent interpreting it as an isolated parameter-count effect. Relative to the pilot, both declined, especially 8B; the independent assignments and color/order variations do not identify which distribution feature caused the decline.
+
+Decision: proceed with Qwen3.5-9B and retain the original task, prompt and gate. Next, fit and audit model-specific head J-lens readouts before searching internal locker-to-item transfer. Keep the mechanistic development/test split untouched by behavioral model selection; freeze selection on development and report test effects both over all prespecified cases and over a clearly reported clean-correct subset, without silently dropping failures. Continue to require rule-dependent reversal and causal restoration controls. This run establishes behavioral suitability under the agreed criterion, not a reasoning circuit or an internal algorithm. Do not reuse the 4B lens weights for 9B.
+
+[Comparison](results/three-hop-independent-20261211T110017Z-results/comparison.json) · [8B uncertainty](results/three-hop-independent-20261211T110017Z-results/qwen3-8b/uncertainty.json) · [9B uncertainty](results/three-hop-independent-20261211T110017Z-results/qwen3.5-9b/uncertainty.json)
