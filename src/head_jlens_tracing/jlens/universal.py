@@ -197,7 +197,7 @@ def main():
     from huggingface_hub.constants import HF_HUB_CACHE
     from ..experiments.compare_three_hop import verify
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256"])
+    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256","omega64","semantic"])
     for key in ("run-dir","manifest","corpus"):
         p.add_argument("--"+key,type=Path,required=True)
     p.add_argument("--prompts",type=int,default=2)
@@ -208,13 +208,16 @@ def main():
     p.add_argument("--top-k",type=int,default=3)
     p.add_argument("--resume",action="store_true")
     p.add_argument("--gate-run",type=Path)
+    p.add_argument("--panel-run",type=Path)
     args = p.parse_args()
-    if args.stage in ("omega","vocab256"):
+    if args.stage=="semantic" and not args.panel_run:
+        p.error("Supply --panel-run")
+    if args.stage in ("omega","vocab256","omega64","semantic"):
         from ..experiments.expanded import approved_split
         if not args.gate_run:
             p.error("Supply --gate-run for the expanded dataset")
         approved_split(args.gate_run)
-        args.prompts = 2 if args.stage=="omega" else 128
+        args.prompts = {"omega":2,"omega64":3}.get(args.stage,128)
     if args.stage in ("convergence","causal"):
         args.prompts = 1000
         if args.stage=="causal" and (not args.full_run or not args.vjp_run or
@@ -279,7 +282,7 @@ def main():
         if args.stage=="structural":
             status("structural_complete")
             return
-        if args.stage in ("omega","vocab256"):
+        if args.stage in ("omega","vocab256","omega64","semantic"):
             from .omega import vocabulary, gpu_pilot, report
             doc = vocabulary(session.tok)
             if digest(args.corpus)!=doc["corpus_sha256"]:
@@ -292,7 +295,13 @@ def main():
             atomic_json(root/"vocabulary.json",doc)
             _atomic_save(u.cpu(),str(root/"directions.pt"))
             status(args.stage)
-            if args.stage=="omega":
+            if args.stage=="omega64":
+                from .semantic import audit
+                audit(model,prompts,u,root)
+            elif args.stage=="semantic":
+                from .semantic import semantic
+                semantic(model,session,root,args.panel_run,args.gate_run,doc,u,widths)
+            elif args.stage=="omega":
                 report(root,*gpu_pilot(model,prompts,u,root))
             else:
                 matrices = estimate(model,prompts,u,args.dim_batch)

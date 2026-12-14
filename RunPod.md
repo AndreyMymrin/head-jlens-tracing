@@ -817,3 +817,28 @@ The vocab256 stage writes projected256.pt containing standard pooled matrices [2
 
 For the reproducible float64 CPU check without a GPU or downloads use a new directory and run
 `python -m head_jlens_tracing.jlens.omega --run-dir results/omega-cpu-check`.
+
+## 17. Full semantic selection and improved Omega audit
+
+After section 16, retain the successful gate and vocab256 runs and their latest pointers. Run on one idle GPU.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only origin main
+tmux new-session -d -s semantic9 "bash scripts/runpod/semantic.sh > /workspace/results/semantic9.log 2>&1"
+tail -f /workspace/results/semantic9.log
+~~~
+
+Ctrl+C stops tail only. To repeat one stage use bash scripts/runpod/semantic.sh semantic or replace semantic with omega64. A failure stops the queue. Each stage creates a fresh directory, progress.log, status.json and a sibling -results.zip containing diagnostics and, for semantic, families.pt. Keep raw tensors on disk.
+
+~~~bash
+for stage in semantic omega64; do
+  dir=$(cat "/workspace/results/latest-$stage.txt") || continue
+  cat "$dir/status.json"
+  ls -lh "$dir-results.zip"
+done
+~~~
+
+Semantic uses the pooled 128-text fit on selection only. delta files store owner 1 minus owner 0 in axes family (offset in filename), rule, position, component, token. families.pt averages the two rules within family. Contrast is the new minus old concept in the delta. Rank averages descending new and ascending old midranks among all 256 tokens. Frequency and neighbor scores apply the same contrast to matched triples. Specificity subtracts the frequency contrast. Category absolute magnitude is descriptive. Summary SE uses families as units, without selection correction. These scores do not establish causal mediation.
+
+Omega64 uses three 81-token prefixes, four directions and three randomized orthogonal seeds per prefix. Budget zero compares pooled minus exact diagonal with coordinate future. Other budgets estimate diagonal with 4/8/16 nested probes. Errors exclude zero norms from relative metrics. Overlap compares the largest nonzero anchor norms (floor of 10 percent), repeated per anchor within a comparison. This audit concerns anchor geometry, not head rankings. audit.pt contains pooled and paired same/future vectors.
