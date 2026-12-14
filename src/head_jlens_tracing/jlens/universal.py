@@ -197,14 +197,35 @@ def main():
     from huggingface_hub.constants import HF_HUB_CACHE
     from ..experiments.compare_three_hop import verify
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage",choices=["structural","compare"])
+    p.add_argument("stage",choices=["structural","compare","convergence","causal"])
     for key in ("run-dir","manifest","corpus"):
         p.add_argument("--"+key,type=Path,required=True)
     p.add_argument("--prompts",type=int,default=2)
     p.add_argument("--dim-batch",type=int,default=4)
+    p.add_argument("--full-run",type=Path)
+    p.add_argument("--vjp-run",type=Path)
+    p.add_argument("--families",type=int,default=12)
+    p.add_argument("--top-k",type=int,default=3)
+    p.add_argument("--resume",action="store_true")
     args = p.parse_args()
+    if args.stage in ("convergence","causal"):
+        args.prompts = 1000
+        if args.stage=="causal" and (not args.full_run or not args.vjp_run or
+                not 1<=args.families<=50 or not 1<=args.top_k<=10):
+            p.error("causal needs --full-run, --vjp-run, 1..50 families and 1..10 top-k")
+    elif args.resume:
+        p.error("Resume is only supported for convergence and causal")
     root = args.run_dir
-    root.mkdir(parents=True,exist_ok=False)
+    root.mkdir(parents=True,exist_ok=args.resume)
+    if args.stage in ("convergence","causal"):
+        from .fit_9b import guard_identity
+        from . import projected
+        guard_identity(root,dict(stage=args.stage,revision=REVISION,batch=args.dim_batch,
+            torch=str(torch.__version__),transformers=transformers.__version__,
+            corpus=digest(args.corpus),code=digest(__file__),analysis=digest(projected.__file__),
+            families=args.families,top_k=args.top_k,
+            full=digest(args.full_run/"full.pt") if args.full_run else None,
+            projected=digest(args.vjp_run/"n1000.pt") if args.vjp_run else None),args.resume)
     logging.basicConfig(level=logging.INFO,force=True,format="%(asctime)s %(message)s",
                         handlers=[logging.FileHandler(root/"progress.log"),logging.StreamHandler()])
     def status(stage,**extra):
@@ -254,6 +275,14 @@ def main():
         meta,u = concepts(session)
         atomic_json(root/"concepts.json",meta)
         _atomic_save(u.cpu(),str(root/"directions.pt"))
+        if args.stage in ("convergence","causal"):
+            status(args.stage)
+            if args.stage=="convergence":
+                projected.convergence(model,session,root,prompts,u,meta,widths,args.dim_batch)
+            else:
+                projected.causal(model,session,args,u,meta,widths,json.loads((root/"protocol.json").read_bytes()))
+            status(args.stage+"_complete")
+            return
         status("projected")
         projected = benchmark(model,prompts,u,args.dim_batch,root,"projected")
         status("full")

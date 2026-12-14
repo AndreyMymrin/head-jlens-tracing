@@ -585,3 +585,116 @@ For a full backup including matrices use the following command after completion.
   echo "${run_dir}-results.zip"
 )
 ~~~
+
+
+## 13. Experiment 3 - projected VJP convergence
+
+Use the section 12 environment, verified model cache, behavioral manifest and frozen corpus. Release the resident model first. Use a shell inside tmux. The new stages each load the model once and repeat structural checks. Experiment 3 does not require the full matrices.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  git pull --ff-only origin main
+  unset PYTHONPATH
+  .venv/bin/python -c 'from scipy.stats import spearmanr' || .venv/bin/python -m pip install scipy
+  .venv/bin/python -m pytest -q tests/jlens
+  test -s /workspace/data/qwen9b-jlens-corpus.json
+  test -s /workspace/results/three-hop-models.json
+)
+~~~
+
+Run this block for a fresh fit. To resume, change resume=0 to resume=1 and rerun the block after the old process has stopped.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  resume=0
+  pointer=/workspace/results/latest-convergence.txt
+  extra=()
+  if (( resume )); then
+    run_dir=$(cat "$pointer")
+    extra=(--resume)
+  else
+    run_dir="/workspace/results/convergence-9b-$(date -u +%Y%m%dT%H%M%SZ)"
+    echo "$run_dir" | tee "$pointer"
+  fi
+  .venv/bin/python -u -m head_jlens_tracing.jlens.universal convergence \
+    --manifest /workspace/results/three-hop-models.json \
+    --corpus /workspace/data/qwen9b-jlens-corpus.json \
+    --run-dir "$run_dir" --dim-batch 4 "${extra[@]}"
+)
+~~~
+
+Expect convergence_complete. Nested means are saved at 2, 4, 8, 16, 32, 64, 128, 256, 512 and 1000 prompts. running.pt checkpoints alternating odd/even sums every ten texts and at each budget. The two disjoint 500-text halves provide a stability check independent of nested overlap. Each stability_N.json reports anchor changes, per-direction cosines, raw scores and top-1, top-5 overlap and Spearman versus the final and preceding fits. Inspect split_half.json too. Scores average owner-swap changes oriented toward the donor locker or item over both rules on development families [2:10], at subject and answer boundary. Groups include all heads, each mixer type separately and 32 MLP block writes. B31 is identity. No convergence threshold is assumed.
+
+## 14. Experiment 4 - causal readout benchmark
+
+Use the original section 12 comparison directory on persistent storage, including full.pt, directions.pt, concepts.json, protocol.json and status.json. The small diagnostics ZIP lacks the tensors. Restore the complete backup or rerun section 12 compare with two prompts if needed. The command finds the newest matching full run. Set full_run manually if another run should be used. The program checks corpus, token prefixes, revision, directions and projected checksum. Keep the same inputs and options on resume.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  resume=0
+  pointer=/workspace/results/latest-causal.txt
+  vjp_run=$(cat /workspace/results/latest-convergence.txt)
+  full_run=$(find /workspace/results -maxdepth 2 -path '*/vjp-9b-*/full.pt' -printf '%h\n' | sort | tail -1)
+  echo "Full reference $full_run"
+  test -s "$full_run/full.pt"
+  test -s "$vjp_run/n1000.pt"
+  extra=()
+  if (( resume )); then
+    run_dir=$(cat "$pointer")
+    extra=(--resume)
+  else
+    run_dir="/workspace/results/causal-9b-$(date -u +%Y%m%dT%H%M%SZ)"
+    echo "$run_dir" | tee "$pointer"
+  fi
+  .venv/bin/python -u -m head_jlens_tracing.jlens.universal causal \
+    --manifest /workspace/results/three-hop-models.json \
+    --corpus /workspace/data/qwen9b-jlens-corpus.json \
+    --full-run "$full_run" --vjp-run "$vjp_run" --run-dir "$run_dir" \
+    --families 12 --top-k 3 "${extra[@]}"
+)
+~~~
+
+The benchmark ranks locker senders on development [2:10] by mean donor-minus-clean contrast. Compare linear2 and normalized2 on the same full matrices to isolate RMSNorm. vjp1000 changes fit budget too. Direct uses linear unembedding with fixed gains. Norm uses the head activation difference norm. Random is one seeded ranking. Each method selects three distinct heads across subject and boundary, limited to layers 0 through 27 to leave a common downstream B28 probe. Shared sites are executed once. Read selection.json before interpreting results.
+
+On development [10:22] each patch replaces one head at one site with its opposite-owner activation under the same rule. Both owners and rules are evaluated. The primary metric is the change in first-token donor versus clean color log-mass. Positive values favor the donor. The switch indicator requires a correct clean generation followed by the donor color. All-case rates include clean failures as zero. The correct_pairs subset requires both clean answers. Secondary locker and item shifts use the 1000-text projected B28 readout at both positions and can favor that readout. A boundary patch cannot affect an earlier subject. No mechanistic test families are used. This is a sender benchmark, not evidence of compensation.
+
+Expect causal_complete. items/ contains raw answers, margins and probe scores per family/rule, saved atomically for resume. summary.json reports individual ranks. by_method.json averages separate single-head interventions within families and then across families. These are not joint patches. Use paired family means for analysis.
+
+### Monitor and archive either experiment
+
+Choose stage=convergence or stage=causal in each shell. Use Ctrl+C to stop tail. Resume rechecks the protocol and repeats setup and ranking. Do not edit the checkout or change the environment during a run.
+
+~~~bash
+stage=convergence
+run_dir=$(cat "/workspace/results/latest-$stage.txt")
+cat "$run_dir/status.json"
+tail -F "$run_dir/progress.log"
+~~~
+
+The full archive includes all new outputs of the selected stage. Keep the source section 12 matrices separately.
+
+~~~bash
+(
+  set -euo pipefail
+  unset PYTHONPATH
+  stage=convergence
+  run_dir=$(cat "/workspace/results/latest-$stage.txt")
+  cat "$run_dir/status.json"
+  py=/root/head-jlens-tracing/.venv/bin/python
+  "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+  "$py" -m zipfile -t "${run_dir}-results.zip"
+  echo "${run_dir}-results.zip"
+)
+~~~
