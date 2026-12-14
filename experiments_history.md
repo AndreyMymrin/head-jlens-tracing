@@ -77,3 +77,37 @@ Across 63 A/B anchors the median relative Frobenius discrepancy between direct V
 | Overall | 3038/3072 | 859/3072 | 44.4% |
 
 Recomputed from rankings.json. These correlated comparisons cover two development families, two rule settings, owner 0, the answer boundary and 24 signed contrasts per layer. They do not measure across-layer sender selection, MLP rankings, lens convergence or causal accuracy. The discrepancy with RMSNorm changes the scientific score definition. Preserve both scoring rules. Next compare their selected heads by matched interventions on development, including the subject position and both owners. Measure projected ranking stability across nested corpus budgets before committing to a large full fit. Reserve mechanistic test for frozen decisions.
+
+## 2026-12-14 - Experiment 3. Projected VJP convergence
+
+[Convergence run](results/convergence-9b-20261214T120759Z-results/status.json) completed. All recorded artifact hashes verified and the n1000 digest matches the causal run. The first and last completed prompts were 21m26s apart. The full run took about 24m30s. The same 16 concepts and 63 residual anchors were retained.
+
+| N vs 1000 | Median relative matrix error | Worst error | Mean direction cosine | Mean Spearman | Top-1 / top-5 overlap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 2 | .785 | 19.736 | .685 | .765 | .938 / .938 |
+| 8 | .336 | 5.053 | .836 | .881 | 1 / .988 |
+| 32 | .165 | 1.542 | .939 | .943 | 1 / 1 |
+| 128 | .067 | .456 | .989 | .981 | 1 / 1 |
+| 256 | .047 | .273 | .996 | .989 | 1 / 1 |
+| 512 | .028 | .146 | .999 | .998 | 1 / 1 |
+| Disjoint 500 vs 500 | .051 | .285 | .995 | .991 | 1 / 1 |
+
+Top-5 measures set overlap. The 16 ranking comparisons average four overlapping groups, two positions and two concepts on eight fixed development families. Nested samples share data with the reference. [Disjoint halves](results/convergence-9b-20261214T120759Z-results/split_half.json) confirm stable leaders on these scenes, with A0 still the worst anchor. The 1000-text estimate is a reference, not ground truth. Reuse n1000 for analysis and consider 128 for pilots. Stability does not establish semantic or causal validity.
+
+## 2026-12-14 - Experiment 4. Causal sender benchmark
+
+[Selection](results/causal-9b-20261214T123340Z-results/selection.json) and [method means](results/causal-9b-20261214T123340Z-results/by_method.json). Eight selection families and 12 separate evaluation families were drawn from development. All 384 unique site/family/rule/owner records were present. There were 45/48 correct clean generations and 21/24 fully correct ownership pairs. No generated color changed. The 42 correct-pair directions per site show the same main pattern.
+
+Linear2, VJP1000 and direct selected identical boundary sites in order L27H11, L23H0, L23H9. Normalized2 moved only L27H11 to the subject. Activation norm replaced the first site with L27H1 at the boundary. Mean donor-oriented color margin shifts across individually patched heads were +0.669 for the three identical selections, +0.613 for normalized, +0.712 for norm and +0.008 for random. Shared sites were executed once. The single random draw included only earlier DeltaNet layers and does not control for depth or architecture. No advantage over direct selection was demonstrated.
+
+| Patched site | B28 locker | B28 item | Color margin [95% interval] |
+| --- | ---: | ---: | ---: |
+| L23H0 boundary | +1.996 | +7.941 | +1.060 [0.775, 1.390] |
+| L23H9 boundary | +0.553 | +1.417 | +0.767 [0.598, 0.928] |
+| L27H11 boundary | +5.844 | -0.266 | +0.178 [0.126, 0.232] |
+| L27H11 subject | +0.053 | +0.004 | +0.010 [-0.005, 0.026] |
+| L27H1 boundary | -0.095 | -0.659 | +0.310 [0.220, 0.393] |
+
+Exploratory percentile intervals resample 12 family means, 5000 draws, seed 42. B28 refers to the block output at the answer boundary. Full donor patches can carry item and color directly. A downstream residual shift can also reflect the original write carried through skip connections. Neither the negative item shift nor zero switches establish compensation. L23H0 color effects were positive under both rules (+0.977 and +1.144). Unrestricted item rankings on selection scenes nominate L27H6, L23H7 and L27H5 at the boundary. They have not been tested as mediators.
+
+Next use fresh development families from index 22 onward. Separate direct residual carry from downstream recomputation. Compare full and locker-only L23H0 patches with a fixed sender direction across rules, same-color controls and matched random directions. Measure receiver writes including L24-26 DeltaNet and MLPs. Restore clean receiver activations against matched controls before claiming mediation. Keep mechanistic test sealed. A separate selector comparison needs divergent rankings and matched random sites.
