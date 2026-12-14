@@ -842,3 +842,43 @@ done
 Semantic uses the pooled 128-text fit on selection only. delta files store owner 1 minus owner 0 in axes family (offset in filename), rule, position, component, token. families.pt averages the two rules within family. Contrast is the new minus old concept in the delta. Rank averages descending new and ascending old midranks among all 256 tokens. Frequency and neighbor scores apply the same contrast to matched triples. Specificity subtracts the frequency contrast. Category absolute magnitude is descriptive. Summary SE uses families as units, without selection correction. These scores do not establish causal mediation.
 
 Omega64 uses three 81-token prefixes, four directions and three randomized orthogonal seeds per prefix. Budget zero compares pooled minus exact diagonal with coordinate future. Other budgets estimate diagonal with 4/8/16 nested probes. Errors exclude zero norms from relative metrics. Overlap compares the largest nonzero anchor norms (floor of 10 percent), repeated per anchor within a comparison. This audit concerns anchor geometry, not head rankings. audit.pt contains pooled and paired same/future vectors.
+
+## 18. Omega decomposition, causal tracing and specialization
+
+Use one idle A40, section 16 gate and vocab256 pointers, original corpus and pinned cached model. Start once. All stages share one model. Rerunning creates a new directory and starts from scratch. Keep the Pod running through archive verification.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only origin main
+tmux new-session -d -s circuits9 'bash scripts/runpod/circuits.sh > /workspace/results/circuits9.log 2>&1'
+~~~
+
+Watch in any terminal. Ctrl+C only stops tail.
+
+~~~bash
+tail -f /workspace/results/circuits9.log
+~~~
+
+~~~bash
+dir=$(cat /workspace/results/latest-circuits.txt)
+cat "$dir/status.json"
+tail -5 "$dir/progress.log"
+for stage in trace specialization; do
+  echo "$stage / 225 families"
+  find "$dir/$stage" -name '[0-9]*.json' 2>/dev/null | wc -l
+done
+ls -lh "$dir-results.zip"
+~~~
+
+Wait for Archive ready in circuits9.log. The automatic ZIP includes rank.pt, both intervention directories, JSON and logs. Preserve omega_16.pt separately for reuse. If packaging alone fails after circuits_complete, run from the project directory with dir set above.
+
+~~~bash
+.venv/bin/python -m zipfile -c "$dir-results.zip" "$dir"/*.json "$dir"/*.log "$dir"/commit.txt "$dir"/rank.pt "$dir"/trace "$dir"/specialization
+.venv/bin/python -m zipfile -t "$dir-results.zip"
+~~~
+
+1. omega_fit uses 16 WikiText prefixes, 64 sites, 16 orthogonal probes, all 32 post-mixer anchors and 16 locker/item/color directions. The first two texts also have coordinate references. omega_rank compares all 896 heads on 450 selection families. rank.pt axes are family, method, field, subject/last, head. Rankings use signed ownership contrasts without frequency correction. Exact comparisons use matched two-text fits only.
+2. trace uses 225 evaluation families, both rules and both swap directions. The first 24 also have same-answer controls. Patch L23H0 or L27H11 at subject or last. Use full donor, projection onto the pooled locker contrast in pre-output-projection head coordinates, or equal-length orthogonal noise. Restore clean last-position L27H6/H5/H0 individually and jointly for L23H0, or L29H9 and L31H14 singly and together for L27H11. Monitor both positions. Restoration measures downstream dependence and cannot isolate a direct edge.
+3. specialization uses the same evaluation pairs. Compare last-position full swap and zero ablation of L27H6/H5/H0 and L23H7 individually, the L27 trio and all four. Primary comparison is L27H6 on coin versus remaining pairs. Secondary comparisons cover book and key. Cluster by family. Keep test sealed.
+
+Both intervention stages use the frozen 128-text standard readout. Each schedule lists mode, edited sites, position and restored sites. Each batch starts with the clean owner pair, then six plan pairs in schedule order. Ignore trailing padding beyond schedule length. Scores follow design.json site, position and field order using owner 1 minus owner 0 directions. Margin is the first-token log mass difference for color forms in that same orientation. Reverse the sign for owner 1 when measuring donor transfer. Same-answer controls retain the original alternate color as foil. Top is a token ID, not a generated-answer accuracy metric.
