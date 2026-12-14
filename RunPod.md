@@ -760,3 +760,60 @@ Archive either outcome with this dedicated block.
 
 For a CPU-only preview, use a separate new directory with
 `python -m head_jlens_tracing.experiments.expanded generate --run-dir results/expanded-preview`.
+
+
+## 16. Frozen vocabulary and positional Jacobian pilot
+
+Use the section 15 environment, original 1000-text corpus, successful expanded gate directory and cached pinned 9B model. Release any resident model. The two independent stages below do not change the earlier fits. Start with omega. Set stage=vocab256 for the longer standard fit on 128 texts. Run in tmux. Each invocation needs a fresh output directory and has no mid-stage resume.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  git pull --ff-only origin main
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  stage=omega
+  gate=$(cat /workspace/results/latest-expanded-gate.txt)
+  run_dir="/workspace/results/$stage-9b-$(date -u +%Y%m%dT%H%M%SZ)"
+  echo "$run_dir" | tee "/workspace/results/latest-$stage.txt"
+  .venv/bin/python -u -m head_jlens_tracing.jlens.universal "$stage" \
+    --manifest /workspace/results/three-hop-models.json \
+    --corpus /workspace/data/qwen9b-jlens-corpus.json \
+    --gate-run "$gate" --run-dir "$run_dir" --dim-batch 4
+)
+~~~
+
+Monitor from another terminal. Use the same stage name as above.
+
+~~~bash
+stage=omega
+run_dir=$(cat "/workspace/results/latest-$stage.txt")
+tail -F "$run_dir/progress.log"
+~~~
+
+Archive after completion. Change stage for the second run.
+
+~~~bash
+(
+  set -euo pipefail
+  unset PYTHONPATH
+  stage=omega
+  run_dir=$(cat "/workspace/results/latest-$stage.txt")
+  cat "$run_dir/status.json"
+  py=/root/head-jlens-tracing/.venv/bin/python
+  "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+  "$py" -m zipfile -t "${run_dir}-results.zip"
+  echo "${run_dir}-results.zip"
+)
+~~~
+
+Both stages verify the gate and token IDs, then save vocabulary.json with unembedding norms and directions.pt. The frozen manifest has the original 16 rows followed by E, F, pen, cup, 60 hand-selected associations (including symbolic/name associations), 60 same-category controls, 56 background words and 60 approximately frequency-matched words. Use group and reference fields. Counts are space-prefixed token counts in the 1000 encoded fit texts. Zero counts for Alice, Carol and pen give weak frequency controls. Background words are a fixed comparison pool without a guarantee of semantic independence. Adding rows leaves existing linear contrasts unchanged. Vocabulary ranks only cover this panel.
+
+The omega stage uses just A, coin, blue and pen on two texts truncated to 49 tokens. Positions 16 through 47 give 32 valid sites. A coordinate sweep provides the reference for each of 63 anchors. Compare iid signs and randomized Hadamard rows at budgets 1, 4, 8, 16 and 32. Each lag bin uses the same divisor 32. The bins cover 0, 1-4, 5-16 and 17+ (up to 31 here). Sum the last three for future-only. The pooled check compares the exact bin sum with one standard VJP. Inspect omega_summary.json and omega.json, including absolute errors and small reference norms. omega.pt retains the reference and estimated bins keyed by prompt, direction index, anchor, method and optional budget. Full orthogonal coverage is a precision check with the same probe count as the exact sweep. These masks make no assumption about functional roles. The stage does not fit answer-conditioned lenses.
+
+The vocab256 stage writes projected256.pt containing standard pooled matrices [256,4096] keyed by A/B and layer, with implicit identity transport at B31. Use the matching directions for B31. The 128-text fit is exploratory. Hold selection, evaluation and test scenes out of both fits.
+
+For the reproducible float64 CPU check without a GPU or downloads use a new directory and run
+`python -m head_jlens_tracing.jlens.omega --run-dir results/omega-cpu-check`.

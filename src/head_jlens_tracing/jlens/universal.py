@@ -197,7 +197,7 @@ def main():
     from huggingface_hub.constants import HF_HUB_CACHE
     from ..experiments.compare_three_hop import verify
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage",choices=["structural","compare","convergence","causal"])
+    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256"])
     for key in ("run-dir","manifest","corpus"):
         p.add_argument("--"+key,type=Path,required=True)
     p.add_argument("--prompts",type=int,default=2)
@@ -207,7 +207,14 @@ def main():
     p.add_argument("--families",type=int,default=12)
     p.add_argument("--top-k",type=int,default=3)
     p.add_argument("--resume",action="store_true")
+    p.add_argument("--gate-run",type=Path)
     args = p.parse_args()
+    if args.stage in ("omega","vocab256"):
+        from ..experiments.expanded import approved_split
+        if not args.gate_run:
+            p.error("Supply --gate-run for the expanded dataset")
+        approved_split(args.gate_run)
+        args.prompts = 2 if args.stage=="omega" else 128
     if args.stage in ("convergence","causal"):
         args.prompts = 1000
         if args.stage=="causal" and (not args.full_run or not args.vjp_run or
@@ -271,6 +278,27 @@ def main():
             logging.info("Structural prompt %d/%d passed",j+1,len(pre))
         if args.stage=="structural":
             status("structural_complete")
+            return
+        if args.stage in ("omega","vocab256"):
+            from .omega import vocabulary, gpu_pilot, report
+            doc = vocabulary(session.tok)
+            if digest(args.corpus)!=doc["corpus_sha256"]:
+                raise ValueError("Vocabulary frequencies require the original corpus")
+            labels = [r["token"] for r in doc["rows"]]
+            weights = session.model.lm_head.weight[labels].detach().float()
+            u = weights*(1+session.model.model.norm.weight.float())
+            for row,norm in zip(doc["rows"],weights.norm(dim=1).tolist()):
+                row["unembedding_norm"] = norm
+            atomic_json(root/"vocabulary.json",doc)
+            _atomic_save(u.cpu(),str(root/"directions.pt"))
+            status(args.stage)
+            if args.stage=="omega":
+                report(root,*gpu_pilot(model,prompts,u,root))
+            else:
+                matrices = estimate(model,prompts,u,args.dim_batch)
+                _atomic_save(matrices,str(root/"projected256.pt"))
+                atomic_json(root/"artifacts.json",{p.name:digest(p) for p in root.glob("*.pt")})
+            status(args.stage+"_complete")
             return
         meta,u = concepts(session)
         atomic_json(root/"concepts.json",meta)
