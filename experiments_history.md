@@ -148,3 +148,32 @@ Both A40 stages completed. [Vocabulary fit](results/vocab256-9b-20261214T140042Z
 Post-hoc control using omega.pt. Let F be the exact sum of off-diagonal bins, D the reference diagonal, Dhat its randomized estimate, and P the directly pooled VJP. For each nonzero F, bound the relative error of P-Dhat by abs(a-b)/norm(F) and (a+b)/norm(F), where a=norm(Dhat-D) and b=norm(P-D-F) from the saved pooled absolute error. The pooled vector was not saved. With eight orthogonal probes the median lies between 6.22% and 8.19%, versus 63.65% for summing the three noisy future bins. At 16 probes the bounds are 3.82-5.92% versus 34.01%. This only recovers aggregate future influence. Pooling, masks and inputs must match. Do not subtract these short-prefix diagonals from the 128-text standard fit.
 
 Median norm(F)/norm(D) was 2.028, 1.702, 0.603 and 0.284 over layers 0-7, 8-15, 16-23 and 24-30 respectively. This exploratory depth pattern does not establish reasoning roles. Shared probes across concepts and two prompts limit inference. Next verify pooled-minus-diagonal directly on longer prompts and independent seeds, save pooled vectors, compare rankings to exact subsets and use matched negative controls. Proceed with standard per-family scoring on selection only. Defer fine-grained randomized lag attribution.
+
+## 2026-12-14 - Full semantic selection and 64-position Omega audit
+
+Both A40 runs completed at 5f4cd71. Local diagnostic archives matched remote SHA-256. Full per-rule deltas and audit vectors remain on RunPod. [Semantic](results/semantic-9b-20261214T153444Z-results/summary.json) uses the pooled 128-text lens, not the new Omega estimator. All saved family metrics are finite across 450 selection families, 1,800 prompts, two positions, 896 heads and 32 MLPs. Neither evaluation nor test was used.
+
+For owner 1 minus owner 0, subtract old from new token scores and average the two rules within each family. Specificity subtracts the analogous frequency-control contrast. Leaders below maximize mean specificity among heads. Rank averages the new descending and old ascending midranks within the 256-token panel. Wins count unordered focal pairs where the head leads on the pair mean.
+
+| Target and position | Head | Specificity | Neighbor contrast | Mean rank | Positive families | Pair wins |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Locker subject | L27H11 | 8.03 | -0.04 | 2.42 | 100% | 15/15 |
+| Locker last | L27H11 | 10.71 | -0.08 | 10.11 | 100% | 15/15 |
+| Item subject | L27H6 | 1.47 | 0.17 | 50.25 | 95.1% | 8/15 |
+| Item last | L27H6 | 11.84 | 1.44 | 46.81 | 94.9% | 7/15 |
+| Color subject | L27H4 | 0.44 | 0.06 | 66.26 | 97.3% | 5/6 |
+| Color last | L31H14 | 17.24 | 1.71 | 2.13 | 100% | 4/6 |
+
+L27H6 won all five coin pairs at the last position, but only two of ten others. For book/key it scored -0.02 versus 19.49 for L23H7. L27H0 led three other book pairs. The strongest last-position DeltaNet heads were L28H29 (locker 1.56), L29H9 (item 2.38) and L26H17 (color 10.61). MLP31 had item contrast 10.16 and mean rank 13.09. These are exploratory associations. Large pooled scores may reflect downstream conversion. In particular L23H0 scores 4.26, 8.00 and 15.16 for locker, item and color. L27H11 and L27H6 are parallel writes, ruling out direct serial mediation between those outputs.
+
+[Omega64](results/omega64-9b-20261214T154141Z-results/errors.json) used three WikiText prefixes, four directions and three seeds. Values are median / 90th percentile relative vector errors over nonzero references, with nearest upper order statistic for p90. Exclude A31 future (absolute error zero). Pooled minus coordinate diagonal versus coordinate future gave 0.91% / 2.11%.
+
+| Probes | Same | Future |
+| --- | ---: | ---: |
+| 4 | 19.71% / 66.18% | 11.57% / 42.12% |
+| 8 | 14.29% / 47.22% | 7.82% / 34.47% |
+| 16 | 8.64% / 31.74% | 5.08% / 17.65% |
+
+At 16 probes median same errors were 21.81%, 10.26%, 3.17%, 0.84% across successive eight-layer bands. Future errors were 7.90%, 5.31%, 4.47%, 2.99%. Perfect future top-six overlap is weak evidence because all 12 reference rankings select exactly A/B anchors in layers 0-2. This does not validate head rankings or semantic effects. Shared prompts and probes limit generalization.
+
+Next freeze selection hypotheses before evaluation. Patch L23H0 at subject and last separately, compare full and locker-only edits, measure item response in L27H6/H5/H0 under both rules and restore receivers individually and jointly. Include matched random edits, unchanged-answer controls and separate coin versus non-coin reporting. Test L27H11 only against later sites such as L29H9. Validate 16-probe rankings against coordinate readouts on selected writes before scaling. Keep test sealed.
