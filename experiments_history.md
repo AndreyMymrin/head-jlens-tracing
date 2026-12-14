@@ -177,3 +177,34 @@ L27H6 won all five coin pairs at the last position, but only two of ten others. 
 At 16 probes median same errors were 21.81%, 10.26%, 3.17%, 0.84% across successive eight-layer bands. Future errors were 7.90%, 5.31%, 4.47%, 2.99%. Perfect future top-six overlap is weak evidence because all 12 reference rankings select exactly A/B anchors in layers 0-2. This does not validate head rankings or semantic effects. Shared prompts and probes limit generalization.
 
 Next freeze selection hypotheses before evaluation. Patch L23H0 at subject and last separately, compare full and locker-only edits, measure item response in L27H6/H5/H0 under both rules and restore receivers individually and jointly. Include matched random edits, unchanged-answer controls and separate coin versus non-coin reporting. Test L27H11 only against later sites such as L29H9. Validate 16-probe rankings against coordinate readouts on selected writes before scaling. Keep test sealed.
+
+## 2026-12-14 - Omega head rankings, receiver restoration and item specialization
+
+[Run](results/circuits-9b-20261214T160410Z-results/design.json) at 8b7b689 completed on A40 in 50m10s including loading. Local and remote archive SHA-256 matched (ffffb0a6abf45d76674c37c77867395a72428b2e57ed97fbf59bcf4071db699c). Both intervention runs contain the same 225 distinct evaluation families, both rules and owners, finite scores, and identical clean controls across batches and stages. Test remains sealed. Raw Omega checkpoints remain on RunPod.
+
+### 1. Matched Omega comparison
+
+[Ranking diagnostics](results/circuits-9b-20261214T160410Z-results/rank.json) on 450 selection families, 896 heads, 16 directions. Against coordinate references on the same first two texts, all 12 aggregate top-1 rankings agreed. Overlap among the top 89 heads was 97.75-100% for same and 95.51-100% for future. Relative L2 errors of mean head score vectors were 0.047-0.365% and 0.280-1.570% respectively. This assesses averaged signed contrasts, not individual vectors or causal identification.
+
+On the 16-text fit, pooled and same winners agree in all six comparisons. Future changes only last-position color, from L31H14 to L23H0 (3.359). A31 has no subsequent position mixing, so zero future for L31H14 is structural. Last-position L23H0 (pooled / same / future) scores are 4.45 / 3.21 / 1.24 for locker, 8.00 / 6.08 / 1.92 for item and 15.10 / 11.75 / 3.36 for color. The mixed readout remains. Future is a corpus-averaged transport applied to a write, not evidence that a final prompt token already affected a later position.
+
+### 2. Causal tracing
+
+[Trace schedule](results/circuits-9b-20261214T160410Z-results/trace/schedule.json). Positive effects increase the donor versus clean color margin (first-token log mass over answer forms). Subtract paired clean, orient toward donor, then average both directions and rules within family. Approximate 95% intervals are mean +/- 1.96 family standard errors, unadjusted. Intervention readouts use the frozen pooled 128-text lens. Mean clean advantage was 4.130. Token changes below are argmax changes, not generated accuracy.
+
+| Last-position sender | Full patch | Locker only | Orthogonal control | Full minus joint restoration |
+| --- | ---: | ---: | ---: | ---: |
+| L23H0 | 1.1755 [1.1114,1.2396] | 0.0281 | -0.0044 | 0.0036 [-0.0006,0.0078] |
+| L27H11 | 0.1726 [0.1582,0.1870] | 0.0010 | -0.0006 | -0.0002 [-0.0032,0.0028] |
+
+Subject full effects were -0.0007 and 0.0016. Same-answer full last effects over 24 families were -0.0489 and -0.0080 (both intervals include zero). Full last changed 18/900 and 1/900 top tokens respectively, matching the clean donor token in 14 and 1 changed cases. Locker minus random was 0.0326 [0.0238,0.0413] and 0.0016 [-0.0029,0.0062].
+
+Full L23H0 shifted last item readouts in L27H6 by 1.0535 [0.9303,1.1766], H5 by 0.6635 [0.5645,0.7625] and H0 by 0.4433 [0.3527,0.5338]. Both rule orientations gave positive donor-aligned means. Locker-only versus random differences included zero for all three. Joint restoration returned all three readouts to clean yet retained almost the entire output shift. Full L27H11 moved L29H9 item by only 0.0163 [0.0106,0.0220]. Restoring L29H9 and L31H14 jointly had negligible effect. Neither proposed serial path explains appreciable net margin transfer under these interventions. This does not isolate a direct edge or demonstrate compensation.
+
+### 3. Specialization
+
+[Schedule](results/circuits-9b-20261214T160410Z-results/specialization/schedule.json). Coin means coin in the focal pair (75 families versus 150), even when coin appears as a distractor elsewhere. Clean L27H6 item contrast was 18.99 versus 7.97. Its response to L23H0 full patch was 1.49 versus 0.84. Yet the coin minus other margin effect was 0.0039 [-0.0068,0.0146] for full L27H6 swap and 0.0052 [-0.0046,0.0150] for zero ablation (independent group standard errors). Full swap changed 0/900 top tokens. The semantic association replicated without clear evidence of selective behavioral necessity.
+
+Zeroing the L27 trio shifted margin by 0.0207, all four by 0.0173 (3/900 top changes each). Joint minus summed single zero effects were -0.0035 [-0.0115,0.0045] and -0.0075 [-0.0178,0.0028]. Secondary zero-ablation interactions for L27H0/book (+0.0191) and L23H7/key (+0.0168) are exploratory given multiple comparisons.
+
+Next separate item and color using same-color item swaps and fixed-item color remapping. On development, decompose L23H0 full transfer into residual bypass and downstream mixer/MLP effects by restoring writes, including DeltaNet. Compare causal rankings against matched direct readouts. Freeze the resulting contrasts before test. Avoid claiming a completed circuit or Hydra effect.
