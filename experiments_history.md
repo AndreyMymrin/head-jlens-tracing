@@ -61,3 +61,19 @@ A paired cluster bootstrap on the same scenes estimated 9B minus 8B differences:
 Decision: proceed with Qwen3.5-9B and retain the original task, prompt and gate. Next, fit and audit model-specific head J-lens readouts before searching internal locker-to-item transfer. Keep the mechanistic development/test split untouched by behavioral model selection; freeze selection on development and report test effects both over all prespecified cases and over a clearly reported clean-correct subset, without silently dropping failures. Continue to require rule-dependent reversal and causal restoration controls. This run establishes behavioral suitability under the agreed criterion, not a reasoning circuit or an internal algorithm. Do not reuse the 4B lens weights for 9B.
 
 [Comparison](results/three-hop-independent-20261211T110017Z-results/comparison.json) · [8B uncertainty](results/three-hop-independent-20261211T110017Z-results/qwen3-8b/uncertainty.json) · [9B uncertainty](results/three-hop-independent-20261211T110017Z-results/qwen3.5-9b/uncertainty.json)
+
+## 2026-12-14 - All-layer structural validation and projected VJP pilot
+
+Both [structural](results/structural-9b-20261214T112735Z-diagnostics/status.json) and [comparison](results/vjp-9b-20261214T113357Z-diagnostics/summary.json) runs completed on the pinned Qwen3.5-9B. Both used the same two preflight texts. All 64 layer-prompt checks passed in each run, covering 8 full attention and 24 DeltaNet mixers and 32 MLPs. Maximum relative errors were about 3e-7 for FP32 head recomposition, 0.00171 for the mixer chain rule and 0.00242 for the MLP chain rule. These validate the output anchors on these inputs. Recurrent state mechanisms were not audited.
+
+On A40 with dim_batch 4 and two 128-token fit texts, direct VJPs for 16 concept rows took 2.569 s versus 481.857 s for the full basis (187.6x loop speedup, projected first). Both peaked at 23.11 GiB allocated and 23.59 GiB reserved. Matrix storage was 15.75 MiB versus 3.94 GiB. Overall comparison elapsed time was 11m32s including loading and serialization. A single timing pair cannot establish sustained throughput.
+
+Across 63 A/B anchors the median relative Frobenius discrepancy between direct VJPs and U @ J was 1.10%, maximum 2.45% at A0. The worst individual direction reached 7.72% at A0. The equality holds in exact arithmetic. BF16 rounding is a plausible contributor. The diagnostics archive does not include tensors for independent recomputation.
+
+| Within-layer rankings | Direct VJP vs full linear top-1 | Full RMSNorm vs full linear top-1 | Mean normalized vs linear top-3 overlap |
+| --- | --- | --- | --- |
+| Full attention | 758/768 | 337/768 | 67.9% |
+| DeltaNet | 2280/2304 | 522/2304 | 36.6% |
+| Overall | 3038/3072 | 859/3072 | 44.4% |
+
+Recomputed from rankings.json. These correlated comparisons cover two development families, two rule settings, owner 0, the answer boundary and 24 signed contrasts per layer. They do not measure across-layer sender selection, MLP rankings, lens convergence or causal accuracy. The discrepancy with RMSNorm changes the scientific score definition. Preserve both scoring rules. Next compare their selected heads by matched interventions on development, including the subject position and both owners. Measure projected ranking stability across nested corpus budgets before committing to a large full fit. Reserve mechanistic test for frozen decisions.
