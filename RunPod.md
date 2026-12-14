@@ -493,3 +493,95 @@ Resume the same run with exactly the same prompt budgets, corpus and runtime. On
 ~~~
 
 Use the smoke pointer to archive the smoke run. Keep both `head_jlens.pt` and `head_jlens.json` together. Future local consumers can call `head_jlens_tracing.jlens.fit_9b.load_artifact(path)` to verify checkpoint, dimensions, prompt count and checksum; no HF upload is required. This stage does not silently replace the existing 4B mechanistic pipeline or select 9B circuit heads. Review this fit's diagnostics before connecting its artifact to the next mechanistic experiment.
+
+
+## 12. All-layer structural validation and concept VJP comparison
+
+Use section 1 for the environment and only the **Update environment and freeze the corpus** block in section 11. Reuse the behavioral manifest and verified 9B cache from section 9. Skip the section 11 smoke and production fits for this experiment. Release any resident model. The two stages below are standalone shell commands. Each loads the pinned model once. The comparison also runs structural validation so it can run on its own.
+
+### Experiment 1. Structural checks only
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  git pull --ff-only origin main
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  run_dir="/workspace/results/structural-9b-$(date -u +%Y%m%dT%H%M%SZ)"
+  echo "$run_dir" | tee /workspace/results/latest-universal.txt
+  .venv/bin/python -u -m head_jlens_tracing.jlens.universal structural \
+    --manifest /workspace/results/three-hop-models.json \
+    --corpus /workspace/data/qwen9b-jlens-corpus.json --run-dir "$run_dir"
+)
+~~~
+
+Expect structural_complete and two structural_*.json files. Each covers 8 attention and 24 DeltaNet projections, 896 head slices and 32 dense MLPs. Checks compare reconstructed writes, residual additions and both local chain rules against actual activations and gradients. Numerical relative error limits are 1e-4 for FP32 head recomposition and 0.03 for mixed precision checks. These tolerances are engineering choices. The MLP check sums neuron writes in chunks. No recurrent state attribution is implied.
+
+### Experiment 2. Compare independent projected and full estimates
+
+Run in tmux. Allow at least 12 GiB free disk for the run and full archive, plus adequate host RAM for the 3.94 GiB CPU accumulator and checkpoint loading. GPU capacity and runtime have not been measured on 9B. Start with two prompts. Lower --dim-batch to 2 or 1 on OOM and use a new directory. This pilot has no mid-fit resume. Completed stages save independently.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  run_dir="/workspace/results/vjp-9b-$(date -u +%Y%m%dT%H%M%SZ)"
+  echo "$run_dir" | tee /workspace/results/latest-universal.txt
+  .venv/bin/python -u -m head_jlens_tracing.jlens.universal compare \
+    --manifest /workspace/results/three-hop-models.json \
+    --corpus /workspace/data/qwen9b-jlens-corpus.json --run-dir "$run_dir" \
+    --prompts 2 --dim-batch 4
+)
+~~~
+
+### Monitor either stage from another terminal
+
+~~~bash
+run_dir=$(cat /workspace/results/latest-universal.txt)
+cat "$run_dir/status.json"
+tail -F "$run_dir/progress.log"
+~~~
+
+The pointer tracks the most recently started stage. Save the printed directory if running both. The log shows completed direction batches within each prompt. The comparison uses the same token IDs, positions 16 through the penultimate token, equal prompt weights and FP32 accumulation. Each key ("A", layer) is the post-mixer residual and ("B", layer) the block output. B31 is the implicit identity. Full matrices have output rows and input columns. Projected rows equal U @ J in exact arithmetic, where U contains 16 space-prefixed unembedding rows multiplied by final RMSNorm gains. Direct BF16 VJPs can differ from FP32 postmultiplication. Inspect errors.json per anchor and concept before deciding on practical equivalence.
+
+The comparison writes directions.pt, projected.pt, full.pt and separate resource JSONs. Timing includes graph creation, backward and CPU accumulation, excluding model load and serialization. Peak reserved memory can include cached allocations. These are single-run measurements, projected first. Rankings compare signed within-category contrasts at the answer boundary of two development families under both rule orientations. The projected and normalized rankings are each compared with the full linear reference. Normalization uses the full transported vector. The normalized ranking cannot be recovered exactly from the 16 projections alone. See rankings.json for per-layer orders and summary.json for descriptive top-1 agreement. This pilot does not test causal circuit recovery or lens convergence.
+
+### Export metrics and logs, or save the complete run
+
+Run after each stage. The first command makes a small diagnostics archive for analysis, including failure logs. Tensor files stay on persistent storage.
+
+~~~bash
+run_dir=$(cat /workspace/results/latest-universal.txt)
+/root/head-jlens-tracing/.venv/bin/python - "$run_dir" <<'PY'
+from pathlib import Path
+import sys, zipfile
+root = Path(sys.argv[1])
+archive = str(root) + "-diagnostics.zip"
+with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:
+    for path in root.iterdir():
+        if path.suffix in {".json", ".log"}:
+            z.write(path, path.name)
+with zipfile.ZipFile(archive) as z:
+    assert z.testzip() is None
+print(archive)
+PY
+~~~
+
+For a full backup including matrices use the following command after completion.
+
+~~~bash
+(
+  set -euo pipefail
+  unset PYTHONPATH
+  run_dir=$(cat /workspace/results/latest-universal.txt)
+  py=/root/head-jlens-tracing/.venv/bin/python
+  "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+  "$py" -m zipfile -t "${run_dir}-results.zip"
+  echo "${run_dir}-results.zip"
+)
+~~~
