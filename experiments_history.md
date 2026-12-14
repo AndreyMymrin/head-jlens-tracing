@@ -111,3 +111,17 @@ Linear2, VJP1000 and direct selected identical boundary sites in order L27H11, L
 Exploratory percentile intervals resample 12 family means, 5000 draws, seed 42. B28 refers to the block output at the answer boundary. Full donor patches can carry item and color directly. A downstream residual shift can also reflect the original write carried through skip connections. Neither the negative item shift nor zero switches establish compensation. L23H0 color effects were positive under both rules (+0.977 and +1.144). Unrestricted item rankings on selection scenes nominate L27H6, L23H7 and L27H5 at the boundary. They have not been tested as mediators.
 
 Next use fresh development families from index 22 onward. Separate direct residual carry from downstream recomputation. Compare full and locker-only L23H0 patches with a fixed sender direction across rules, same-color controls and matched random directions. Measure receiver writes including L24-26 DeltaNet and MLPs. Restore clean receiver activations against matched controls before claiming mediation. Keep mechanistic test sealed. A separate selector comparison needs divergent rankings and matched random sites.
+
+## 2026-12-14 - Expanded family behavioral gate
+
+[Gate](results/expanded-gate-9b-20261214T131526Z-results/gate.json) and [family bootstrap](results/expanded-gate-9b-20261214T131526Z-results/uncertainty.json). Qwen3.5-9B at the same pinned revision, greedy decoding with thinking disabled, passed both prespecified 360/450 thresholds. Transformers was 5.27.1 versus 5.27.0 in the prior pilot. Dataset and record fingerprints matched. Verified 1,125 distinct family IDs, 900 unique validation combinations, and the correct three facts and answer for each prompt. All 20 space-prefixed concepts have distinct single-token IDs.
+
+| Endpoint | Correct | Accuracy | 95% family bootstrap interval |
+| --- | ---: | ---: | ---: |
+| Individual | 834/900 | 92.67% | 90.56-94.56% |
+| Ownership | 387/450 | 86.00% | 82.22-89.56% |
+| Rule | 390/450 | 86.67% | 83.11-90.00% |
+
+All four generations were correct in 175/225 families. All errors were parseable. Of 66 wrong colors, 22 matched the swapped alternative and 44 matched distractors. This breakdown does not localize the failed hop. When both queried links used new labels, 91/100 individual answers were correct. Among families containing each new focal label, ownership/rule success counts out of 150 were E 131/131, F 125/126, pen 127/127 and cup 132/133 (two counts per label). These overlapping subgroup checks are exploratory.
+
+Individual results varied across targets, e.g. A 150/150 versus C 130/150 and book 147/150 versus key 127/150. Check label sensitivity in subsequent rankings. Qualify the expanded task for selection. Verify compatibility of the original 16 directions before appending four VJPs for E, F, pen and cup on the same fit tokens. Preserve per-family scores across 450 selection families and check stability by 225 focal strata. Reserve evaluation and test. No causal inference follows from this behavioral run.
