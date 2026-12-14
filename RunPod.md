@@ -698,3 +698,65 @@ The full archive includes all new outputs of the selected stage. Keep the source
   echo "${run_dir}-results.zip"
 )
 ~~~
+
+
+## 15. Expanded three-hop dataset and Qwen3.5-9B qualification
+
+Run this before any expanded head search. The earlier 16-direction lens lacks E, F, pen and cup. This stage verifies tokenization and generated answers only. It does not fit directions, search heads or touch the old splits. After a pass, fit the extra directions before using expanded contrasts.
+
+Each scene still has four people, four lockers, four objects and four colors, with 12 shuffled facts and the original question. Draw four lockers from A-F and four objects from key, coin, book, ring, pen, cup. Every assignment includes a new locker or object. Canonicalization removes both swap symmetries before sampling without replacement. Seed 20261214 fixes 225 validation, 450 selection, 225 evaluation and 225 test families. Each split covers 225 focal locker-pair/item-pair strata. Selection has two assignments per stratum. Split independence is at the full assignment level. Focal pairs recur across splits. Cluster selection uncertainty by stratum as a sensitivity check. The four variants per family are paired observations.
+
+Use the existing environment, cache and manifest from section 9. Release the resident model first. Validation generates the complete dataset automatically. On interruption set resume=1 and rerun the same block. Only completed family files are reused.
+
+~~~bash
+(
+  set -euo pipefail
+  cd /root/head-jlens-tracing
+  git pull --ff-only origin main
+  unset PYTHONPATH
+  export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+  export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+  py="$PWD/.venv/bin/python"
+  pointer=/workspace/results/latest-expanded-gate.txt
+  resume=0
+  extra=()
+  if (( resume )); then
+    run_dir=$(cat "$pointer")
+    extra=(--resume)
+  else
+    run_dir="/workspace/results/expanded-gate-9b-$(date -u +%Y%m%dT%H%M%SZ)"
+    echo "$run_dir" | tee "$pointer"
+  fi
+  "$py" -m head_jlens_tracing.experiments.expanded validate \
+    --manifest /workspace/results/three-hop-models.json \
+    --run-dir "$run_dir" "${extra[@]}"
+  "$py" -m head_jlens_tracing.experiments.expanded check --run-dir "$run_dir"
+)
+~~~
+
+From another terminal monitor the 225 families.
+
+~~~bash
+run_dir=$(cat /workspace/results/latest-expanded-gate.txt)
+tail -F "$run_dir/progress.log"
+~~~
+
+The gate requires at least 360/450 fully correct ownership pairs AND 360/450 rule pairs from 900 greedy generations with thinking disabled. Unparseable answers count as failures. A behavioral failure exits 2 with gate_failed. Do not select heads on a failed run. Future expanded experiments should load their split via expanded.approved_split(run_dir, "selection"), which checks the frozen dataset, checkpoint, status and raw scores. Old experiments still reproduce the original dataset.
+
+Archive either outcome with this dedicated block.
+
+~~~bash
+(
+  set -euo pipefail
+  unset PYTHONPATH
+  run_dir=$(cat /workspace/results/latest-expanded-gate.txt)
+  py=/root/head-jlens-tracing/.venv/bin/python
+  cat "$run_dir/status.json"
+  "$py" -m head_jlens_tracing.experiments.pipeline archive --run-dir "$run_dir"
+  "$py" -m zipfile -t "${run_dir}-results.zip"
+  echo "${run_dir}-results.zip"
+)
+~~~
+
+For a CPU-only preview, use a separate new directory with
+`python -m head_jlens_tracing.experiments.expanded generate --run-dir results/expanded-preview`.
