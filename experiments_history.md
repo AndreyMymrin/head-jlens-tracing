@@ -131,3 +131,20 @@ Individual results varied across targets, e.g. A 150/150 versus C 130/150 and bo
 Verified 256 distinct space-prefixed single tokens using the pinned Qwen3.5-9B tokenizer. Controls were fixed before scoring the expanded panel. Names and letters use associations, not synonyms. Frequency matching uses the finite WikiText fit sample and is approximate.
 
 The [CPU reference](tests/jlens/omega_cpu_reference.json) uses one nonlinear causal cumulative-sum graph, 32 positions, width 8, one output direction and 32 sign seeds in float64. Explicit autograd Jacobian and coordinate sweeps agree. Pooled relative error was 3.86e-16. At eight iid probes median relative errors were 1.77%, 31.82%, 28.39% and 52.20% across lag 0, 1-4, 5-16 and 17+. Randomized orthogonal probes gave 1.77%, 25.85%, 24.63% and 42.36%. Complete orthogonal coverage gave maximum relative error below 1.2e-15. An exhaustive small sign-space test checks the expectation. This demonstrates the estimator identity and the risk of noisy distant bins on a synthetic example. It does not establish accuracy on Qwen or functional separation of positional modes. Check the real-model pilot before using approximate rankings.
+
+## 2026-12-14 - Qwen3.5-9B positional audit and 256-direction standard fit
+
+Both A40 stages completed. [Vocabulary fit](results/vocab256-9b-20261214T140042Z-results/status.json) took about 34m46s including setup. Both SHA-256 checks passed. All 63 matrices are finite [256,4096]. Fit token IDs match the prior n128 prefix and the first 16 output directions are identical. Maximum relative Frobenius discrepancy for those rows across anchors was 2.113e-7. The expanded fit is ready for exploratory scoring. This comparison says nothing about convergence of the other 240 directions or their semantic specificity.
+
+[Omega audit](results/omega-9b-20261214T134944Z-results/omega_summary.json) took about 8 min including setup, 4m58s in the audit. Two WikiText prefixes, 32 valid positions each, four directions (A, coin, blue, pen), 63 anchors. Coordinate VJPs are the BF16 reference. Standard pooled versus summed exact bins had median relative error 0.61% and maximum 2.34%. Recomputed medians exclude zero reference norms. All eight A31 cases have zero future response for every off-diagonal bin because only the positionwise MLP and residual remain. Report absolute errors there. Dividing by the 1e-20 floor explains the extreme maxima in the original summary.
+
+| Median relative error | Diagonal | Lag 1-4 | Lag 5-16 | Lag 17-31 |
+| --- | ---: | ---: | ---: | ---: |
+| IID 32 | 5.78% | 50.57% | 67.31% | 101.50% |
+| Orthogonal 8 | 8.78% | 64.79% | 98.74% | 144.46% |
+| Orthogonal 16 | 5.21% | 44.65% | 53.56% | 87.01% |
+| Orthogonal 32 | 0.50% | 0.74% | 0.85% | 1.24% |
+
+Post-hoc control using omega.pt. Let F be the exact sum of off-diagonal bins, D the reference diagonal, Dhat its randomized estimate, and P the directly pooled VJP. For each nonzero F, bound the relative error of P-Dhat by abs(a-b)/norm(F) and (a+b)/norm(F), where a=norm(Dhat-D) and b=norm(P-D-F) from the saved pooled absolute error. The pooled vector was not saved. With eight orthogonal probes the median lies between 6.22% and 8.19%, versus 63.65% for summing the three noisy future bins. At 16 probes the bounds are 3.82-5.92% versus 34.01%. This only recovers aggregate future influence. Pooling, masks and inputs must match. Do not subtract these short-prefix diagonals from the 128-text standard fit.
+
+Median norm(F)/norm(D) was 2.028, 1.702, 0.603 and 0.284 over layers 0-7, 8-15, 16-23 and 24-30 respectively. This exploratory depth pattern does not establish reasoning roles. Shared probes across concepts and two prompts limit inference. Next verify pooled-minus-diagonal directly on longer prompts and independent seeds, save pooled vectors, compare rankings to exact subsets and use matched negative controls. Proceed with standard per-family scoring on selection only. Defer fine-grained randomized lag attribution.
