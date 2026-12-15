@@ -208,3 +208,41 @@ Full L23H0 shifted last item readouts in L27H6 by 1.0535 [0.9303,1.1766], H5 by 
 Zeroing the L27 trio shifted margin by 0.0207, all four by 0.0173 (3/900 top changes each). Joint minus summed single zero effects were -0.0035 [-0.0115,0.0045] and -0.0075 [-0.0178,0.0028]. Secondary zero-ablation interactions for L27H0/book (+0.0191) and L23H7/key (+0.0168) are exploratory given multiple comparisons.
 
 Next separate item and color using same-color item swaps and fixed-item color remapping. On development, decompose L23H0 full transfer into residual bypass and downstream mixer/MLP effects by restoring writes, including DeltaNet. Compare causal rankings against matched direct readouts. Freeze the resulting contrasts before test. Avoid claiming a completed circuit or Hydra effect.
+
+## 2026-12-15 - Global responses, bypass, head subspaces and residual swaps
+
+[Design](results/pathways-9b-20261215T120438Z-results/design.json) at e271e41 on L40S, one load, 46m14s through pathways_complete. ZIP verified locally against remote SHA-256 4fe5c3e4026d563c7585d0b289b6f5658f6d4777db5fc8cd9bb946128db6b651. All 450/225/60/60 family files present and compact patch tensors finite. Test remains sealed. All analyses are exploratory. Positive margin shifts favor the donor over the clean color. Average both directions and rules within family before taking means and approximate 95% intervals (1.96 family standard errors, unadjusted). The last two stages share the first 60 evaluation families.
+
+### Global response
+
+Across 450 selection families all seven subject full patches had absolute mean margin shifts below 0.001. Last-position full shifts were +1.185 for L23H0, +0.443 for DeltaNet L26H17 and +0.188 for L27H11. Single norm-matched control heads can themselves be important (L27H4 as control for L27H11 gave +0.334). Use multiple controls in follow-ups.
+
+L23H0 full changed last color readouts in L26H17 (+1.730), L27H4 (-2.262), MLP27 (+1.976), MLP28 (+2.606) and L31H14 (-0.091). Patching L26H17 changed L27H4 by -3.629 and MLP28 by +0.707. L27H6 full changed MLP28 item by +0.933 and MLP31 item by +0.854 despite a margin shift of -0.0013. MLP readouts use post-block minus post-mixer residuals. These signed readout responses include indirect effects and are not additive logit contributions. No individual receiver restoration was performed in this scan.
+
+### Bypass on 225 evaluation families
+
+| Sender | Full | All later writes restored | Restore MLP | Restore attention | Restore DeltaNet | Restore all mixers | Downstream only |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| L23H0 | 1.164 | 1.883 | 1.162 | 1.611 | 1.365 | 1.883 | -0.761 |
+| L27H11 | 0.172 | 0.356 | 0.299 | 0.174 | 0.202 | 0.206 | -0.187 |
+| L27H6 | -0.004 | -0.019 | -0.021 | -0.001 | -0.004 | -0.005 | 0.012 |
+
+Full minus direct was -0.719 [-0.773,-0.665] for L23H0 and -0.184 [-0.201,-0.167] for L27H11. Later computation attenuates the donor shift. This does not identify a compensating circuit. Downstream-only subtracts the source mixer delta before final normalization. Margins need not add. On raw full rows, mean residual reconstruction errors / mean final delta norms were 1.53/23.28, 1.36/10.32 and 1.37/10.90. Treat small effects cautiously under BF16.
+
+### Intervention comparison
+
+Mean donor-oriented margin change at alpha 1. Random is orthogonal and norm-matched to plane only.
+
+| Head | Full | 1D | 2D | Swap | Remainder | Random |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| L23H0 locker | 1.1735 | 0.0345 | 0.0429 | 0.0155 | 1.1419 | -0.0015 |
+| L27H11 locker | 0.1597 | 0.0038 | 0.0100 | 0.0095 | 0.1564 | 0.0039 |
+| L27H6 item | 0.0001 | 0.0123 | 0.0041 | 0.0029 | 0.0013 | 0.0002 |
+
+Plane transfer errors in the two coordinates relative to clean-donor distance were 0.087%, 0.067%, 0.041%. L23H0 full / plane / remainder shifted L27H6 item by 1.060 / 0.028 / 1.021 and MLP28 color by 2.421 / 0.043 / 2.405. At alpha 2 the L23H0 margin shifts were 2.165 / 0.058 / 2.132. Remainder norm at unit strength was 12.32 versus 4.14 for plane. The remainder can encode other concepts or alternative locker directions. Test equal norms and direct color removal before interpreting this as a representational dissociation.
+
+### Generated residual swaps
+
+Clean correct 224/240, both ownership answers correct 105/120 pairs. None of the 12 semantic conditions produced the donor color on any of the 210 eligible prompts. The six unconditional donor hits per semantic condition were confined to excluded pairs. L19-27 all-position edits moved last B27 locker and item contrasts by +15.05 and +72.77 respectively. The intended positive control failed behaviorally despite moving internal scores. This was an alpha-one normalized source projection swap during prefill. It was not an exact reproduction of the Anthropic protocol.
+
+Next use development-only direct restoration of L26H17, L27H4 and MLP28 individually and jointly after L23H0 edits. Compare full, plane and orthogonal remainder under matched magnitude. Separate item and color using gated counterfactual prompts. Calibrate residual editing against a natural residual donor patch and verify the original swap implementation before interpreting negative results. Keep test sealed.
