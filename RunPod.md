@@ -882,3 +882,50 @@ Wait for Archive ready in circuits9.log. The automatic ZIP includes rank.pt, bot
 3. specialization uses the same evaluation pairs. Compare last-position full swap and zero ablation of L27H6/H5/H0 and L23H7 individually, the L27 trio and all four. Primary comparison is L27H6 on coin versus remaining pairs. Secondary comparisons cover book and key. Cluster by family. Keep test sealed.
 
 Both intervention stages use the frozen 128-text standard readout. Each schedule lists mode, edited sites, position and restored sites. Each batch starts with the clean owner pair, then six plan pairs in schedule order. Ignore trailing padding beyond schedule length. Scores follow design.json site, position and field order using owner 1 minus owner 0 directions. Margin is the first-token log mass difference for color forms in that same orientation. Reverse the sign for owner 1 when measuring donor transfer. Same-answer controls retain the original alternate color as foil. Top is a token ID, not a generated-answer accuracy metric.
+
+## 19. Global downstream response, bypass, intervention sweep and positive control
+
+One GPU and one model load. Use section 1 on a replacement Pod with the original persistent volume. This run used torch 2.11.0+cu128 and transformers 5.27.0. Keep latest-expanded-gate.txt and latest-vocab256.txt pointing to the verified section 16 inputs. Use a fresh tmux session only if no run is active.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only origin main
+tmux new-session -d -s pathways9 'bash scripts/runpod/pathways.sh > /workspace/results/pathways9.log 2>&1'
+~~~
+
+Watch from another terminal. Ctrl+C stops tail only.
+
+~~~bash
+tail -f /workspace/results/pathways9.log
+~~~
+
+~~~bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-pathways.txt)
+echo "$d"
+cat "$d/status.json"
+for pair in response:450 bypass:225 comparison:60 positive:60; do
+  stage=${pair%:*}
+  n=$(find "$d/$stage" -maxdepth 1 -type f \( -name "*.pt" -o -name "*.json" \) 2>/dev/null | wc -l)
+  echo "$stage $n / ${pair#*:}"
+done
+tail -3 "$d/progress.log"
+nvidia-smi --query-gpu=name,memory.used,utilization.gpu --format=csv
+'
+~~~
+
+The pilot runs family 000 of every stage first. Subsequent loops start at 001. Each directory is independent of older runs. No mid-run resume. Wait for Archive ready in pathways9.log. The automatic compact ZIP includes design, vocabulary, per-family scalar outputs, owner/rule-averaged metrics and generated responses. Keep the four subdirectories on the volume for full tensors. To retry packaging alone after pathways_complete:
+
+~~~bash
+cd /root/head-jlens-tracing
+dir=$(cat /workspace/results/latest-pathways.txt)
+.venv/bin/python -m zipfile -c "$dir-results.zip" "$dir"/*.json "$dir"/*.log "$dir"/commit.txt "$dir"/positive "$dir"/*_???.pt
+.venv/bin/python -m zipfile -t "$dir-results.zip"
+~~~
+
+The four stages reuse the standard pooled 256-direction lens. See design.json for plan order, controls, receiver mask and family identities. Test remains sealed. Treat evaluation as exploratory. Each family contains (rule,owner) in order 00,01,10,11. Positive margin changes favor the donor. Use family-level uncertainty.
+
+1. response uses 450 selection families. Seven senders at subject and last, each compared with a seeded different same-layer head whose donor delta is rescaled to match the sender norm in head space. A zero control delta stays zero. Filter by valid for each sender before ranking. Metrics axes are plan, four prompts, receiver position, site and metric. The last axis contains donor-oriented locker/item/color changes, activation change norm and cosine to donor delta. Vocab stores signed owner-1 minus owner-0 oriented changes averaged over directions and rules (plan, position, site, token). Since the item and color labels reverse, use per-rule metrics for their oriented contrasts. Responses include indirect paths.
+2. bypass uses 225 evaluation families. Last-position L23H0, L27H11, L27H6. Compare full edits and clean restoration of every later write, MLPs, attention, DeltaNet or all mixers. The sender layer MLP counts as downstream. Downstream-only uses the full row with the sender mixer delta removed before final norm. parts contains full rows only (sender, prompt, alternating mixer/MLP from L23 to L31, residual coordinate). Compare their sum to delta using roundoff. Margin effects need not add.
+3. comparison uses the first 60 evaluation families. Last-position L23H0 and L27H11 locker, L27H6 item. Clean is alpha zero. Six positive strengths through 2 for full, 1D, 2D, normalized source removal and target addition, plane remainder and a plane-orthogonal noise vector matching the 2D norm. Coordinates store clean, donor and realized patched scores. Compare at matched measured strengths where possible.
+4. positive uses the same 60 families. An Anthropic-inspired swap with alpha one acts at all prompt positions once per selected layer during prefill. Compare L27 single head, exploratory L27 trio (locker H11/H1/H14 or item H6/H5/H0), post-block L27 and inclusive L25/23/19 through L27. Each has a local norm-matched random direction control. Record greedy generations up to eight tokens, donor hits, clean correctness, first-token margin and residual contrasts after L19-L30. Use clean-correct pairs for conditional swap rates and report unconditional rates too. This is a task-specific control, not an exact replication.

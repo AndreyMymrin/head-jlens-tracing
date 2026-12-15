@@ -197,7 +197,7 @@ def main():
     from huggingface_hub.constants import HF_HUB_CACHE
     from ..experiments.compare_three_hop import verify
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256","omega64","semantic","circuits"])
+    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256","omega64","semantic","circuits","pathways"])
     for key in ("run-dir","manifest","corpus"):
         p.add_argument("--"+key,type=Path,required=True)
     p.add_argument("--prompts",type=int,default=2)
@@ -210,14 +210,14 @@ def main():
     p.add_argument("--gate-run",type=Path)
     p.add_argument("--panel-run",type=Path)
     args = p.parse_args()
-    if args.stage in ("semantic","circuits") and not args.panel_run:
+    if args.stage in ("semantic","circuits","pathways") and not args.panel_run:
         p.error("Supply --panel-run")
-    if args.stage in ("omega","vocab256","omega64","semantic","circuits"):
+    if args.stage in ("omega","vocab256","omega64","semantic","circuits","pathways"):
         from ..experiments.expanded import approved_split
         if not args.gate_run:
             p.error("Supply --gate-run for the expanded dataset")
         approved_split(args.gate_run)
-        args.prompts = {"omega":2,"omega64":3,"circuits":16}.get(args.stage,128)
+        args.prompts = {"omega":2,"omega64":3,"circuits":16,"pathways":1}.get(args.stage,128)
     if args.stage in ("convergence","causal"):
         args.prompts = 1000
         if args.stage=="causal" and (not args.full_run or not args.vjp_run or
@@ -282,7 +282,7 @@ def main():
         if args.stage=="structural":
             status("structural_complete")
             return
-        if args.stage in ("omega","vocab256","omega64","semantic","circuits"):
+        if args.stage in ("omega","vocab256","omega64","semantic","circuits","pathways"):
             from .omega import vocabulary, gpu_pilot, report
             doc = vocabulary(session.tok)
             if digest(args.corpus)!=doc["corpus_sha256"]:
@@ -295,7 +295,10 @@ def main():
             atomic_json(root/"vocabulary.json",doc)
             _atomic_save(u.cpu(),str(root/"directions.pt"))
             status(args.stage)
-            if args.stage=="circuits":
+            if args.stage=="pathways":
+                from .pathways import run
+                run(model,session,doc,u,widths,args,root,status)
+            elif args.stage=="circuits":
                 from .circuits import run
                 run(model,session,prompts,doc,u,widths,args,root,status)
             elif args.stage=="omega64":
