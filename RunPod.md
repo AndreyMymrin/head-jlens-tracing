@@ -1000,3 +1000,27 @@ After Archive ready:
 d=$(cat /workspace/results/latest-subsets.txt)
 .venv/bin/python scripts/runpod/report_localize.py "$d"
 ~~~
+
+## 22. Frozen country heads, mediation and ablation
+
+Use the verified 9B environment, manifest and corpus from section 21. The CLI accepts the previous panel path for compatibility. This stage refits all directions from the 32 corpus texts and uses frozen head IDs. It runs all conditions in one process.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only origin main
+tmux new-session -d -s factual9 'bash scripts/runpod/factual.sh > /workspace/results/factual9.log 2>&1'
+tail -f /workspace/results/factual9.log
+~~~
+
+After Archive ready, verify the archive and create a derived summary (also works on an extracted directory).
+
+~~~bash
+d=$(cat /workspace/results/latest-factual.txt)
+.venv/bin/python -m zipfile -t "$d-results.zip"
+.venv/bin/python scripts/runpod/report_factual.py "$d"
+sha256sum "$d-results.zip"
+~~~
+
+The zip includes the gate, exact masks, prompt text, generated trials and CPU score tensors. The report writes summary.json alongside the raw files. Tensor dimensions are condition, ordered target, semantic axis, position reduction and component. See design.json for ordering. Scores use raw projected target minus source readouts. Capital axes average space-prefixed token unembeddings when necessary. Margins use the first generated token without a leading space. Interpret margins only for the original distinct capital initials.
+
+A, B, C and D are L20H4, L23H8, L23H9 and L24H30. All edits, restorations and zero masks act on every prefill position only. The pruning curves use three nested orders per scope with paired plain and swap masks, and one shared endpoint. Clean prompts repeat across targets. Count distinct sources, not repeated rows. New tasks require at least 80% correct ordered pairs with distinct answers, then use only passing pairs. No country heads are reselected.
