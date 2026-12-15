@@ -1024,3 +1024,29 @@ sha256sum "$d-results.zip"
 The zip includes the gate, exact masks, prompt text, generated trials and CPU score tensors. The report writes summary.json alongside the raw files. Tensor dimensions are condition, ordered target, semantic axis, position reduction and component. See design.json for ordering. Scores use raw projected target minus source readouts. Capital axes average space-prefixed token unembeddings when necessary. Margins use the first generated token without a leading space. Interpret margins only for the original distinct capital initials.
 
 A, B, C and D are L20H4, L23H8, L23H9 and L24H30. All edits, restorations and zero masks act on every prefill position only. The pruning curves use three nested orders per scope with paired plain and swap masks, and one shared endpoint. Clean prompts repeat across targets. Count distinct sources, not repeated rows. New tasks require at least 80% correct ordered pairs with distinct answers, then use only passing pairs. No country heads are reselected.
+
+## 23. Entity-disjoint factual panels and isolated paths
+
+Use the verified offline 9B environment with the manifest and corpus from section 21. No previous lens files are required.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only origin main
+tmux new-session -d -s expanded9 'bash scripts/runpod/expanded.sh > /workspace/results/expanded9.log 2>&1'
+tail -f /workspace/results/expanded9.log
+~~~
+
+After Archive ready, verify the zip and generate the derived report. The same report command works locally on the extracted directory.
+
+~~~bash
+d=$(cat /workspace/results/latest-expanded.txt)
+.venv/bin/python -m zipfile -t "$d-results.zip"
+.venv/bin/python scripts/runpod/report_expanded.py "$d"
+sha256sum "$d-results.zip"
+~~~
+
+The generator in src/head_jlens_tracing/datasets/factual.py makes 156 prompts. It adapts the categories and web example from [Verbalizable Representations Form a Global Workspace in Language Models](https://transformer-circuits.pub/2026/workspace/). These are original prompts, not the authors' benchmark. Each split and task must reach 80% both-correct ordered pairs among distinct answers. Mechanistic trials use both-correct pairs only. Capital tasks sample two eligible targets per source with distinct first tokens from the source. Other panels exhaust eligible pairs. The country heads stay fixed across categories. Readouts average space-prefixed tokens for multi-token concepts. No new family-specific heads are selected.
+
+The city development split selects three positive source-oriented normalized head or MLP responses after each deletion, with median-ranked controls. The pruning pass proposes ten shuffled blocks of 40 outside Top 16 in L10-24. Accept a cumulative mask if both clean accuracy and swap success drop by at most five points and both margins deteriorate by at most two logits relative to intact baselines. This greedy search is order dependent. The city test split evaluates the frozen mask and controls. The random groups match all 16 heads by layer.
+
+Path rows inject A's projected difference into the clean L23 input, then only B, C or their joint difference into the clean L24 input, then only D's difference into the clean L25 input. The null path drops B and C. Use first-token margins here since decode caches can carry other information. All edits are prefill-only. Restore rows clamp receivers during A edits. Only rows transplant receivers from A into a clean run. Bootstrap intervals resample source means and condition on the sampled targets. They are descriptive and unadjusted for multiple comparisons.
