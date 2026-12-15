@@ -159,6 +159,14 @@ def evaluate(model,s,maps,x,i,js,cfg,trace=False):
     return texts,logits,scores
 
 
+def chunks(configs,n):
+    fixed = ["clean"]+(["A"] if any("only" in c for c in configs.values()) else [])
+    names = [name for name in configs if name not in fixed]
+    size = max(1,48//n-len(fixed))
+    for start in range(0,len(names),size):
+        yield fixed+names[start:start+size], len(fixed) if start else 0
+
+
 def run(model,s,ids,widths,args,root,status):
     status("gate")
     rows = panels()
@@ -200,17 +208,14 @@ def run(model,s,ids,widths,args,root,status):
                 continue
             i = words.index(r["concept"])
             js = [words.index(rows[b]["concept"]) for b in targets]
-            names = list(configs)[1:]
-            size = max(1,48//len(js)-1)
-            for start in range(0,len(names),size):
-                keys = ["clean"]+names[start:start+size]
+            for keys,skip in chunks(configs,len(js)):
                 sub = {k:configs[k] for k in keys}
                 raw,logits,scores = evaluate(model,s,maps,xs[a],i,js,sub,trace)
                 if trace:
                     traces.append(scores)
                 with (root/"trials.jsonl").open("a") as f:
                     for m,k in enumerate(keys):
-                        if start and not m:
+                        if m<skip:
                             continue
                         for q,b in enumerate(targets):
                             text = raw[m*len(js)+q]

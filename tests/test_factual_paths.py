@@ -65,3 +65,15 @@ def test_cut_path_and_hook_cleanup():
     assert not torch.equal(y[0],y[list(cfg).index("pathBC")])
     assert len(signals)==12*33
     assert all(not m._forward_hooks and not m._forward_pre_hooks for m in layers.modules())
+
+
+def test_split_dependencies():
+    from head_jlens_tracing.jlens.expanded import chunks
+    cfg = conditions()
+    for n in (1,2,5):
+        used = []
+        for keys,skip in chunks(cfg,n):
+            assert keys[:2]==["clean","A"]
+            assert len(keys)*n<=48
+            used.extend(keys[skip:])
+        assert Counter(used)==Counter(list(cfg))
