@@ -266,3 +266,27 @@ Direct country and implicit city-to-country-to-capital prompts each passed 8/8 c
 The longer fit also changed prefix length. Random controls match local unit-swap magnitude at their own activation, not the source-only trajectory. On Hamburg the primary Germany-to-France intervention produced Paris instead of Berlin. Only country directions were applied. Source-only was exploratory and succeeded across all tested bands and both strengths. Repeated symmetric swaps can reverse earlier swaps. At alpha two our extrapolated update triples the contrast magnitude for fixed unit axes and reverses its sign. L10-24 last-position post-edit absolute contrast peaked above ten million versus 26.7 at alpha one. Treat those zero-hit runs as unstable. Do not equate doubled displacement with a validated implementation of the authors' clamping.
 
 Next test on fresh countries and predicates with equal-norm controls for source-only, odd/even bands and clean-coordinate clamping. Compare against synthetic bindings under matched fitting and prompt protocols. Do not infer the cause of the earlier boxes failure from the country experiment alone.
+
+## 2026-12-15 - Localizing factual swaps to distributed head writes
+
+[Localization](results/localize-9b-20261215T140902Z-results/summary.json) at 804e277 and [subset follow-up](results/subsets-9b-20261215T141744Z-results/summary.json) at fb48062 completed on L40S. Both ZIP hashes matched the server. All 16 clean prompts passed and refit B directions matched exactly. The 111 and 29 conditions yielded 15,680 generated answers including controls and repeated conditions. Top four and top sixteen reproduced all raw answers across runs. See RunPod section 21 for axes and controls.
+
+The one-sided edit acts at all prompt positions, alpha one. Rank by mean-position, clean implicit country contrasts within two four-country groups (24 directed swaps). Cross scores cover 32 unused pairings of those same prompts. The eight countries were already used in the parity study. No new country or template generalization is established.
+
+| Intervention | Explicit /56 | Implicit /56 | Explicit cross /32 | Implicit cross /32 |
+| --- | ---: | ---: | ---: | ---: |
+| Residual L10-24 | 56 | 56 | 32 | 32 |
+| Random residual | 0 | 0 | 0 | 0 |
+| Residual L15 | 30 | 37 | 16 | 20 |
+| All mixer outputs | 0 | 10 | 0 | 8 |
+| All MLP outputs | 2 | 0 | 1 | 0 |
+| Independent edits of every head in band | 53 | 56 | 30 | 32 |
+| Highest-ranked head per layer | 28 | 48 | 15 | 27 |
+| Global top four | 30 | 43 | 17 | 25 |
+| Global top sixteen | 52 | 56 | 29 | 32 |
+
+The best explicit single residual was L14 (31/56). No single layer's mixer or MLP alone switched an answer. Editing all heads within L20 yielded one implicit hit. Separately editing just the attention mixer outputs or just the DeltaNet mixer outputs gave zero hits. Post-projection aggregate and independent pre-projection edits are different operators with different write norms.
+
+Top four were L20H4 and L24H30 (DeltaNet), L23H8 and L23H9 (attention). Each alone scored zero, as did each layer winner. Best implicit pairs L20H4 with L23H8 or L24H30 reached 14/56. The exploratory trio L20H4, L23H8, L24H30 gave 39/56 implicit and 20/56 explicit. Top four kept the original answer in the other 13 implicit cases. All seven Shanghai swaps failed, while all seven Hamburg swaps succeeded. Top sixteen cover L17,18,19,20,22,23,24. This is the smallest tested global rank cutoff with perfect implicit success, not a proven minimum.
+
+All three locally norm-matched random group draws and all three randomized orientations within selected heads yielded zero implicit hits for both sizes. One scaled top-four control yielded one explicit hit. Norms match after output projection per position on the current trajectory before rounding. Cumulative norms can differ between trajectories. Results support joint sufficiency for steering. They do not prove necessity, direct edges, compensation, or nonlinear interactions beyond the decoding threshold. Next validate frozen sites on unseen countries and relations, compare alternative ranking methods and test restoration/ablation with continuous margins.

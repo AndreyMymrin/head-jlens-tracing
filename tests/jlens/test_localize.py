@@ -24,3 +24,23 @@ def test_plans():
 def test_rank():
     v = torch.eye(8)[:,None].expand(-1,4,-1)
     torch.testing.assert_close(m.rank(v),torch.full((4,),2.))
+
+
+def test_norm_controls():
+    from contextlib import ExitStack
+    from types import SimpleNamespace
+    ranks = {l:list(range(16 if l%4==3 else 32)) for l in m.BAND}
+    configs = m.subsets(m.plan(ranks))
+    assert len(configs)==29
+    layers = [SimpleNamespace(self_attn=SimpleNamespace(o_proj=torch.nn.Linear(32,16,bias=False)),
+              mlp=torch.nn.Identity()) for _ in range(25)]
+    model = SimpleNamespace(layers=layers)
+    maps = {l:dict(heads=torch.randn(len(ranks[l]),8,32//len(ranks[l]))) for l in m.BAND}
+    batch = [configs[k] for k in ("top4","scaled4_0","noise4_0")]
+    with ExitStack() as stack:
+        norms = m.install(stack,model,maps,batch,0,[1,2],"cpu")
+        for l in batch[0]["layers"]:
+            x = torch.randn(2,5,32).repeat(3,1,1)
+            layers[l].self_attn.o_proj(x)
+            for i in [1,2]:
+                torch.testing.assert_close(norms[0,l],norms[i,l])

@@ -982,3 +982,21 @@ Wait for Archive ready. Run this on the completed directory or extracted ZIP.
 Protocol. Recheck all clean generations. Use the one-sided source projection edit with unit directions, strength one, applied at every prompt position during prefill. Reuse pooled32 B directions, refit A on the same tokens, and check B relative error. Compare post-block residuals, mixer writes, MLP writes and independently edited pre-output-projection heads at L10 through L24 singly and together. Also test attention-only and DeltaNet-only mixer writes. The two types of mixer edits are distinct operations. A random residual direction matches the local edit norm on its own trajectory.
 
 Rank heads by the pairwise country contrast of position-averaged clean head writes on implicit prompts. Development includes both directions within each of two groups (France, Italy, Japan, Portugal) and (Germany, Spain, China, Canada). Cross uses 32 directed between-group swaps on the same eight source prompts. These are held-out combinations, not unseen prompts or independent examples. Evaluate global top sets and per-layer fractions against three seeded layer/count-matched draws. Individual tests cover the highest-ranked head of each layer. Norms sum mean per-position residual write changes across edited layers. Random head sets are not norm matched. Generated target hits measure sufficiency under this intervention, not necessity.
+
+### 21.1 Exploratory subset and magnitude checks
+
+After localization use the same inputs. This run reloads the model. The first 15 conditions enumerate every nonempty subset of the four highest-ranked heads. The two repeated top sets are compared with three random head groups and three random orientations per set. For scaled controls the random group's projected change is rescaled at each position to the norm the selected set would write at that layer on the current trajectory. For noise controls randomize direction inside the selected heads before rescaling. Norms are measured after the output projection in float32, before activation rounding. These local controls need not match cumulative norms across different trajectories.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only origin main
+tmux new-session -d -s subsets9 'bash scripts/runpod/subsets.sh > /workspace/results/subsets9.log 2>&1'
+tail -f /workspace/results/subsets9.log
+~~~
+
+After Archive ready:
+
+~~~bash
+d=$(cat /workspace/results/latest-subsets.txt)
+.venv/bin/python scripts/runpod/report_localize.py "$d"
+~~~
