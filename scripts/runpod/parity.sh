@@ -2,6 +2,7 @@
 set -euo pipefail
 cd /root/head-jlens-tracing
 unset PYTHONPATH
+export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
 export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
 export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
 base=/workspace/results

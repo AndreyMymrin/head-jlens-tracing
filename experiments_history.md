@@ -246,3 +246,23 @@ Plane transfer errors in the two coordinates relative to clean-donor distance we
 Clean correct 224/240, both ownership answers correct 105/120 pairs. None of the 12 semantic conditions produced the donor color on any of the 210 eligible prompts. The six unconditional donor hits per semantic condition were confined to excluded pairs. L19-27 all-position edits moved last B27 locker and item contrasts by +15.05 and +72.77 respectively. The intended positive control failed behaviorally despite moving internal scores. This was an alpha-one normalized source projection swap during prefill. It was not an exact reproduction of the Anthropic protocol.
 
 Next use development-only direct restoration of L26H17, L27H4 and MLP28 individually and jointly after L23H0 edits. Compare full, plane and orthogonal remainder under matched magnitude. Separate item and color using gated counterfactual prompts. Calibrate residual editing against a natural residual donor patch and verify the original swap implementation before interpreting negative results. Keep test sealed.
+
+## 2026-12-15 - Official fitting parity and country swaps
+
+[Local summary](results/parity-9b-20261215T133227Z-results/summary.json), code 9a5c5f7, L40S, 14m46s. ZIP SHA-256 6af1d7adc4508d2fb618f3dc6275f03260485cd5e91a3deebdea8fb24731b8af verified. [Anthropic fitting](https://github.com/anthropics/jacobian-lens/blob/581d398613e5602a5af361e1c34d3a92ea82ba8e/jlens/fitting.py) supplies jacobian_for_prompt and the package supplies transport. There is no public swap function in that revision. We implemented [the paper's Writing formula](https://transformer-circuits.pub/2026/workspace/) with pseudoinverse coefficients exchanged in the two-vector basis. The previous pathways swap removed the source projection and added the same amplitude along the target. It did not exchange both coordinates. This corrects the interpretation of the prior negative control.
+
+Matched audit on one WikiText prefix (49 tokens, 32 valid sites), B6-B27, eight country directions. Official and local full 4096-square Jacobians, probe transport and decoded probe logits matched exactly. Full direction relative errors below 4.5e-7. Direct projected VJP median 1.511%, max 5.482%, minimum cosine 0.998538. Recombining 16-probe same and complementary future gave the same statistics by construction. BF16 backward arithmetic and differing batch sizes are possible sources of deviation. This is not a separate test of component accuracy.
+
+Direct country and implicit city-to-country-to-capital prompts each passed 8/8 clean. All 56 ordered swaps per template were eligible. Greedy generations, thinking disabled, exact city with optional punctuation. Each prompt reused seven times. The 112 comparisons are not independent. Matched L10-24 unit swaps at alpha one yielded 0/56 direct and 6/56 implicit for official, local full, projected, recombined and independent unit reflection. All matched methods reproduced 112/112 official-direction generated strings and first token IDs. Projected versus official first-token logit maximum absolute difference reached 0.65625. Behavioral parity here does not imply numeric identity, long-fit parity or parity on boxes.
+
+| L10-24, alpha 1 | Direct | Implicit |
+| --- | ---: | ---: |
+| Official one prefix, unit | 0/56 | 6/56 |
+| Projected 32 texts, unit (primary) | 24/56 | 30/56 |
+| Projected 32 texts, raw | 23/56 | 30/56 |
+| Projected 32 texts, random | 0/56 | 0/56 |
+| Projected 32 texts, previous source-only | 56/56 | 56/56 |
+
+The longer fit also changed prefix length. Random controls match local unit-swap magnitude at their own activation, not the source-only trajectory. On Hamburg the primary Germany-to-France intervention produced Paris instead of Berlin. Only country directions were applied. Source-only was exploratory and succeeded across all tested bands and both strengths. Repeated symmetric swaps can reverse earlier swaps. At alpha two our extrapolated update triples the contrast magnitude for fixed unit axes and reverses its sign. L10-24 last-position post-edit absolute contrast peaked above ten million versus 26.7 at alpha one. Treat those zero-hit runs as unstable. Do not equate doubled displacement with a validated implementation of the authors' clamping.
+
+Next test on fresh countries and predicates with equal-norm controls for source-only, odd/even bands and clean-coordinate clamping. Compare against synthetic bindings under matched fitting and prompt protocols. Do not infer the cause of the earlier boxes failure from the country experiment alone.
