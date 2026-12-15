@@ -334,3 +334,27 @@ Each single deletion among A-D preserved 8/8 on both templates. Removing all fou
 | All | 440 | 0/0/0 | 0/0/0 | 0/0/0 |
 
 Both all-other endpoints failed completely. These are sampled masks, not a maximum removable set. MLPs remain active and decoding is unmasked. A matched random 16-head deletion baseline and larger independent prompts are needed for specificity.
+
+## 2026-12-15 | Expanded factual panels and isolated routes
+
+Run expanded-9b-20261215T161315Z (0c4486f), Qwen3.5-9B, L40S. SHA-256 42f2ffe2a90dd7d979bc7ef2020b45c62109aeb578258ad11658c390081352fe. The previous run stopped at the first test batch due to a missing donor row. The corrected run repeated gate, pruning and frozen configuration byte for byte. Only the complete run is analyzed.
+
+All 60 fresh countries passed both templates (20 development, 40 test). Of 156 prompts the three clean misses were penguin, one and eight. The animal development split and both square splits failed the 80% pair gate. The animal test split passed independently. Frozen country heads and source-only edits were used throughout. These adaptations of the Anthropic examples do not reproduce the original model or prompts.
+
+| Held-out panel | Sources | Sampled pairs | Top 4 | Top 16 | Residual |
+|---|---:|---:|---:|---:|---:|
+| City to capital | 40 | 80 | 21 | 53 | 73 |
+| Country to capital | 40 | 80 | 14 | 39 | 75 |
+| Animal legs | 6 | 26 | 0 | 5 | 17 |
+| Month length | 6 | 18 | 0 | 3 | 4 |
+
+Spider to ant changed 8 to 6 for Top 16 and residual. Cross-family transfer was weak overall. Capital swaps sample two targets per source. Even restricting city pairs to single-token countries gave 51/75 Top 16 hits. Exact matching ignores accents and terminal punctuation but misses variants such as Dacca for Dhaka. The larger panel substantially qualifies the earlier 55/56 result.
+
+### City test
+
+* Clean accuracy was 40/40. Zeroing Top 16 gave 0/40 (39 London, one Belgrade). Ten layer-matched random groups excluding Top 16 preserved 399/400 source responses collectively. These reuse the same 40 prompts. Zeroing A, B, C or D retained 39, 35, 40 and 40. Joint deletion retained 24.
+* The development-selected mask disabled 80 of 400 other L10-24 heads. Test retained 38/40 (misses Bulgaria and Nigeria), with 57/80 target swaps vs 53/80 intact. This is a feasible mask, not a maximal deletion or evidence of improved transfer.
+* A raised mean target-minus-source first-token margin by 1.493. Restoring BCD removed 0.989. Restoring L29H23, L26 MLP or both removed 0.142, 0.472 or 0.607. Transplanting those late responses alone into clean runs raised margin by 0.096, 0.309 or 0.398.
+* The isolated A to B to D path gave +0.009, via C +0.002, via BC +0.008 (descriptive source bootstrap 95% interval -0.011 to +0.026). Maximum null discrepancy was zero. This fails to support the proposed direct serial path. Aggregate restoration can involve indirect or parallel paths. Interpret only first-token effects because cache histories differ.
+* After deleting ABCD, clamping the development-selected L31H12, L31H15 and L25H8 to clean reduced accuracy from 24 to 11 of 40. Median-ranked control clamping retained 24. Added margin deterioration was 2.863 logits (source bootstrap 2.154 to 3.558) vs 0.013 control. This is consistent with functional compensation. Specific adaptive repair requires stronger layer and magnitude matched controls and individual restorations. Candidates for single deletions and their responses are in frozen.json and report.json.
+* All manipulations are prefill-only. First-token margins use canonical answer spellings, and can miss alternate tokenizations. Intervals condition on sampled targets and have no multiplicity correction. See RunPod section 23 for reproducibility.
