@@ -929,3 +929,28 @@ The four stages reuse the standard pooled 256-direction lens. See design.json fo
 2. bypass uses 225 evaluation families. Last-position L23H0, L27H11, L27H6. Compare full edits and clean restoration of every later write, MLPs, attention, DeltaNet or all mixers. The sender layer MLP counts as downstream. Downstream-only uses the full row with the sender mixer delta removed before final norm. parts contains full rows only (sender, prompt, alternating mixer/MLP from L23 to L31, residual coordinate). Compare their sum to delta using roundoff. Margin effects need not add.
 3. comparison uses the first 60 evaluation families. Last-position L23H0 and L27H11 locker, L27H6 item. Clean is alpha zero. Six positive strengths through 2 for full, 1D, 2D, normalized source removal and target addition, plane remainder and a plane-orthogonal noise vector matching the 2D norm. Coordinates store clean, donor and realized patched scores. Compare at matched measured strengths where possible.
 4. positive uses the same 60 families. An Anthropic-inspired swap with alpha one acts at all prompt positions once per selected layer during prefill. Compare L27 single head, exploratory L27 trio (locker H11/H1/H14 or item H6/H5/H0), post-block L27 and inclusive L25/23/19 through L27. Each has a local norm-matched random direction control. Record greedy generations up to eight tokens, donor hits, clean correctness, first-token margin and residual contrasts after L19-L30. Use clean-correct pairs for conditional swap rates and report unconditional rates too. This is a task-specific control, not an exact replication.
+
+## 20. Matched Jacobian parity and country swaps
+
+Use the section 1 environment, cached 9B checkpoint, original corpus and pinned official package. Run once on an idle GPU. This separate factual benchmark does not open the boxes test split.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only origin main
+.venv/bin/python -m pip install 'jlens @ git+https://github.com/anthropics/jacobian-lens.git@581d398613e5602a5af361e1c34d3a92ea82ba8e'
+tmux new-session -d -s parity9 'bash scripts/runpod/parity.sh > /workspace/results/parity9.log 2>&1'
+tail -f /workspace/results/parity9.log
+~~~
+
+The official 4096-row fit can run silently for several minutes. Ctrl+C stops tail. Wait for Archive ready.
+
+~~~bash
+d=$(cat /workspace/results/latest-parity.txt)
+cat "$d/status.json"
+wc -l "$d/trials.jsonl"
+.venv/bin/python scripts/runpod/report_parity.py "$d"
+~~~
+
+The script writes summary.json next to the raw data. It also works on an extracted ZIP. Expect 232 rows per task that passes the gate. Each row has seven target countries. Use clean-correct source and destination prompts only. Do not treat 56 directed pairs as independent observations. Primary condition uses 32 WikiText prompts, unit directions, post-block L10-24 and alpha one. The second template asks for a capital via a different city without naming the country. No target capital is injected.
+
+The official jacobian_for_prompt and local full calculation use the same first 49 tokens and 32 valid sites. The matched projected calculation and recombined same/future estimate use those exact sites too. Pooled32 changes sample count and length and is not a parity control. The official package provides fitting and transport. Our swap implements the paper's pseudoinverse coefficient exchange, with a separate reflection check for unit vectors. Raw vectors, the previous source-only edit, matched random edits, other bands and doubled displacement are exploratory. Use all prefill positions and greedy decoding with thinking off. Do not compare Claude success rates directly.
