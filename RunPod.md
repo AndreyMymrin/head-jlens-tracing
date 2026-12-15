@@ -1050,3 +1050,35 @@ The generator in src/head_jlens_tracing/datasets/factual.py makes 156 prompts. I
 The city development split selects three positive source-oriented normalized head or MLP responses after each deletion, with median-ranked controls. The pruning pass proposes ten shuffled blocks of 40 outside Top 16 in L10-24. Accept a cumulative mask if both clean accuracy and swap success drop by at most five points and both margins deteriorate by at most two logits relative to intact baselines. This greedy search is order dependent. The city test split evaluates the frozen mask and controls. The random groups match all 16 heads by layer.
 
 Path rows inject A's projected difference into the clean L23 input, then only B, C or their joint difference into the clean L24 input, then only D's difference into the clean L25 input. The null path drops B and C. Use first-token margins here since decode caches can carry other information. All edits are prefill-only. Restore rows clamp receivers during A edits. Only rows transplant receivers from A into a clean run. Bootstrap intervals resample source means and condition on the sampled targets. They are descriptive and unadjusted for multiple comparisons.
+
+## 24. Compensation validation, controls and dose response
+
+Use section 23's offline environment, verified model manifest and corpus. The three experiments share a single model load. They do not require the previous results directory. This is a follow-up on the same 40 test sources, not an independent replication.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only origin main
+tmux new-session -d -s compensation9 'bash scripts/runpod/compensation.sh > /workspace/results/compensation9.log 2>&1'
+tail -f /workspace/results/compensation9.log
+~~~
+
+Monitor from another terminal. Each completed source adds 265 records at five doses.
+
+~~~bash
+watch -n 5 'd=$(cat /workspace/results/latest-compensation.txt); cat "$d/status.json"; tail -3 "$d/progress.log"; wc -l "$d/trials.jsonl" 2>/dev/null; nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv'
+~~~
+
+After Archive ready, verify the zip and derive summary.json. The report also runs locally on an extracted directory. Pull the reporting script after completion if the run started before its publication.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only origin main
+d=$(cat /workspace/results/latest-compensation.txt)
+.venv/bin/python -m zipfile -t "$d-results.zip"
+.venv/bin/python scripts/runpod/report_compensation.py "$d"
+sha256sum "$d-results.zip"
+~~~
+
+The city gate keeps both-correct pairs at an 80% threshold in each split. Scale prefill Top 4 writes by 1 minus dose with doses 0, .25, .5, .75 and 1. Clamp each nonempty subset of E (L25H8), F (L31H12) and G (L31H15) to its clean output. Each row uses the same two target capitals as section 23. Positive local shifts indicate a worse correct-versus-target margin after clamping. The five nearest control groups per subset exclude EFG and match layers exactly. Their distance sums squared log ratios of mean and last-position projected change norms at full deletion on development. Inspect actual distances in design.json. Controls may overlap and are not independent replicates.
+
+For F, G and FG, compare final position, earlier positions and all positions. The fixed_mlp arm holds the final MLP write at the attenuated baseline, leaving residual addition, final normalization and unembedding active. Compare first-token margins, not subsequent generation. Subtracting this effect from total is a conditional contrast, not a unique decomposition. L31 cannot send information to another mixer within the same prefill. Semantic readouts use normalized head directions and source minus mean of two targets. Source bootstrap intervals condition on targets and are exploratory.
