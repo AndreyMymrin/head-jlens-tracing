@@ -197,7 +197,7 @@ def main():
     from huggingface_hub.constants import HF_HUB_CACHE
     from ..experiments.compare_three_hop import verify
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256","omega64","semantic","circuits","pathways","parity","localize","subsets","factual"])
+    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256","omega64","semantic","circuits","pathways","parity","localize","subsets","factual","expanded"])
     for key in ("run-dir","manifest","corpus"):
         p.add_argument("--"+key,type=Path,required=True)
     p.add_argument("--prompts",type=int,default=2)
@@ -279,12 +279,14 @@ def main():
                     r["heads"]!=(32 if r["kind"]=="delta" else 16) for r in rows):
                 raise RuntimeError("Structural checks failed")
             logging.info("Structural prompt %d/%d passed",j+1,len(pre))
-        if args.stage in ("localize","subsets","factual"):
-            if args.stage=='factual':
+        if args.stage in ("localize","subsets","factual","expanded"):
+            if args.stage=='expanded':
+                from .expanded import run
+            elif args.stage=='factual':
                 from .factual import run
             else:
                 from .localize import run
-            if len(prompts)!=32 or not args.panel_run:
+            if len(prompts)!=32 or (args.stage!='expanded' and not args.panel_run):
                 raise ValueError("Supply --prompts 32 --panel-run PATH_TO_PARITY")
             run(model,session,prompts,widths,args,root,status)
             status(args.stage+"_complete")
@@ -370,4 +372,5 @@ def main():
 
 if __name__=="__main__":
     main()
+
 
