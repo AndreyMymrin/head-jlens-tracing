@@ -51,6 +51,19 @@ def report(root):
         out["shapley"] = shapley(vals)
         out["interaction"] = {k:vals[k]-vals[""]-sum(vals[h]-vals[""] for h in k)
                               for k in masks if len(k)>=2}
+        # Repeated targets are not independent replications of a source prompt.
+        def summarize(values):
+            means = [mean(values[i,j] for j in range(8) if i!=j) for i in range(8)]
+            return dict(mean=mean(means),sources=means,
+                        positive_sources=sum(m>0 for m in means),
+                        positive_pairs=sum(m>0 for m in values.values()))
+        out["paired"] = {}
+        for ref,alt in [("A","clean"),("top16","clean")]+[
+            ("A",k) for k in groups if k.startswith("A_restore")]+[
+            ("residual",k) for k in groups if k.startswith("res_restore")]+[
+            ("top16",k) for k in groups if k.startswith("top_restore")]:
+            out["paired"][ref+"-"+alt] = summarize({
+                p:groups[ref][p][2]-groups[alt][p][2] for p in pairs})
         out["pruning"] = {}
         for scope in ("global","band"):
             table = out["pruning"][scope] = {}
@@ -67,9 +80,17 @@ def report(root):
         for j,k in enumerate(design["trace_names"]):
             out["responses"][k] = {axis+"_"+pos:dict(zip(design["columns"],scores[j,a,b].tolist()))
                 for a,axis in enumerate(design["axes"]) for b,pos in enumerate(design["positions"])}
+        out["chain"] = {}
+        for h in ("L23H8","L23H9","L24H30"):
+            for j,name in enumerate(design["trace_names"]):
+                if name not in ("A","A_restoreB","A_restoreBC","B","C"):
+                    continue
+                for a,axis in enumerate(design["axes"]):
+                    arr = delta[:,j,:,a,0,design["columns"].index(h)]
+                    out["chain"][name+"-"+h+"-"+axis] = summarize(dict(zip(pairs,arr.flatten().tolist())))
         out["checks"] = dict(restore_max=float(delta[:,design["trace_names"].index("A_restoreBC"),
             :,:,:, [design["columns"].index(h) for h in ("L23H8","L23H9")]].abs().max()),
-            before_A_max=float(delta[:,1,:,:,:,:design["columns"].index("L20MLP")][:,:,:,:,1:].abs().max()))
+            before_A_max=float(delta[:,1,:,:,:,[j for j,h in enumerate(design["columns"]) if h.startswith("L20H") and h!="L20H4"]].abs().max()))
     (root/"summary.json").write_text(json.dumps(result,indent=2,allow_nan=False))
     for k,out in result.items():
         print(k,out["n"],{n:out["conditions"][n]["hits"] for n in ("ABCD","top16","residual")})

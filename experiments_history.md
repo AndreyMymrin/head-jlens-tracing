@@ -290,3 +290,47 @@ The best explicit single residual was L14 (31/56). No single layer's mixer or ML
 Top four were L20H4 and L24H30 (DeltaNet), L23H8 and L23H9 (attention). Each alone scored zero, as did each layer winner. Best implicit pairs L20H4 with L23H8 or L24H30 reached 14/56. The exploratory trio L20H4, L23H8, L24H30 gave 39/56 implicit and 20/56 explicit. Top four kept the original answer in the other 13 implicit cases. All seven Shanghai swaps failed, while all seven Hamburg swaps succeeded. Top sixteen cover L17,18,19,20,22,23,24. This is the smallest tested global rank cutoff with perfect implicit success, not a proven minimum.
 
 All three locally norm-matched random group draws and all three randomized orientations within selected heads yielded zero implicit hits for both sizes. One scaled top-four control yielded one explicit hit. Norms match after output projection per position on the current trajectory before rounding. Cumulative norms can differ between trajectories. Results support joint sufficiency for steering. They do not prove necessity, direct edges, compensation, or nonlinear interactions beyond the decoding threshold. Next validate frozen sites on unseen countries and relations, compare alternative ranking methods and test restoration/ablation with continuous margins.
+
+## 2026-12-15 | Frozen country circuit, transfer and zero ablation
+
+Run factual-9b-20261215T143657Z, code 5d009fb, L40S, one model load. Archive SHA-256 35375a629f72a2a704356dc6a1d63c7f0311f9a64ec11666859697f174868ad6. All 24 space-prefixed readout labels were single tokens. The 32-text pooled VJP fit used frozen head IDs from localization. Generation used the source-only pre-projection edit on every prefill position. The response is the first-token target minus source logit margin or the actual generated answer, as indicated. Both restoration and untouched same-layer head checks gave zero maximum error.
+
+| Task | Clean pairs | Top 4 | Top 16 | Residual L10-24 |
+|---|---:|---:|---:|---:|
+| City to capital | 56/56 | 43 | 56 | 56 |
+| Country to capital | 56/56 | 30 | 52 | 56 |
+| New cities and countries | 56/56 | 22 | 55 | 56 |
+| City to currency | 36/36 | 17 | 35 | 36 |
+| City to continent | 34/34 | 8 | 34 | 34 |
+| City to language | 42/56 | skipped | skipped | skipped |
+
+The 80% clean gate excluded language after Barcelona elicited Catalan. Only pairs with different answers count. New countries were Brazil, India, Australia, Russia, Mexico, Turkey, Sweden and Egypt. The only Top 16 miss there was Istanbul to Brazil (Ankara). Country directions changed with the labels. The original cities were reused for other predicates. Ordered pairs share sources and targets.
+
+### Response and mediation
+
+A = L20H4, B = L23H8, C = L23H9, D = L24H30. On city prompts, A alone gave zero flips but raised the mean margin by 2.855. Clean restoration of B, C, D, BC or BCD reduced that gain by 1.077, 0.579, 1.065, 1.521 or 2.017 respectively. Each reduction was positive on average for all eight sources. Restoring BC reduced D's mean country contrast shift from 0.237 to 0.135 and capital shift from 0.191 to 0.110. Explicit prompts showed a smaller A effect (+0.868) and near-zero mean D country response (-0.001). This supports partial mediation with alternate routes. It cannot identify a direct edge. L29H23 had the largest mean positive downstream country and capital changes after A on both templates. Check causal restoration there and at L26 MLP next. Raw J-score scales and correlated axes limit ranking interpretation.
+
+Top 16 without editing the four gave 2/56 implicit and 0/56 explicit. Forcing the four back to clean during the Top 16 edit gave zero hits on both. Restoring all 16 during repeated residual edits still allowed 42/56 and 21/56, respectively. Repeated edits can inject the signal downstream.
+
+### Joint effects
+
+Implicit Shapley values for A through D were 5.20, 4.60, 0.81 and 3.93 logits. Explicit values were 3.44, 6.26, 1.89 and 3.18. Joint gain exceeded the sum of singleton gains by 6.44 and 9.62 logits. This descriptive excess includes lower-order interactions and trajectory changes. At strengths 0.25, 0.5, 0.75, 1, 1.25, 1.5 and 2, the four produced 0, 1, 13, 43, 48, 52 and 55 implicit hits and 0, 0, 2, 30, 42, 48 and 53 explicit hits.
+
+### Prefill zero ablation
+
+Each single deletion among A-D preserved 8/8 on both templates. Removing all four preserved 5/8 implicit and 6/8 explicit. Removing all 16 preserved 1/8 and 3/8. Below are correct sources out of eight for three nested random orders excluding Top 16.
+
+| Scope | Disabled | Implicit | Explicit | Implicit Top 16 swaps out of 56 |
+|---|---:|---|---|---|
+| L10-24 | 40 | 8/8/8 | 8/8/8 | 56/56/56 |
+| L10-24 | 80 | 8/8/8 | 8/8/8 | 55/56/51 |
+| L10-24 | 120 | 8/6/5 | 8/8/8 | 55/52/29 |
+| L10-24 | 200 | 8/3/1 | 8/8/8 | 50/33/20 |
+| L10-24 | 300 | 0/0/0 | 8/2/1 | 17/0/0 |
+| All | 9 | 8/8/8 | 8/8/8 | 56/56/56 |
+| All | 44 | 8/6/8 | 8/8/8 | 56/44/56 |
+| All | 88 | 7/5/8 | 8/8/8 | 50/17/56 |
+| All | 176 | 2/0/1 | 8/8/8 | 19/0/6 |
+| All | 440 | 0/0/0 | 0/0/0 | 0/0/0 |
+
+Both all-other endpoints failed completely. These are sampled masks, not a maximum removable set. MLPs remain active and decoding is unmasked. A matched random 16-head deletion baseline and larger independent prompts are needed for specificity.
