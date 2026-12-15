@@ -71,6 +71,25 @@ def plan(ranks):
     return configs
 
 
+def subsets(configs):
+    from itertools import combinations
+    out = {}
+    four = [(l,h) for l,hs in configs["top4"]["heads"].items() for h in hs]
+    for n in range(1,5):
+        for subset in combinations(four,n):
+            groups = {l:[h for i,h in subset if i==l] for l,_ in subset}
+            name = "+".join(f"L{l}H{h}" for l,h in subset)
+            out[name] = dict(kind="heads",layers=list(groups),heads=groups,noise=False)
+    for n in (4,16):
+        ref = configs[f"top{n}"]
+        out[f"top{n}"] = ref
+        for j in range(3):
+            rand = configs[f"random{n}_{j}"]
+            out[f"scaled{n}_{j}"] = dict(rand,match=ref["heads"])
+            out[f"noise{n}_{j}"] = dict(ref,match=ref["heads"],rotate=j)
+    return out
+
+
 def fit(model,s,ids,widths,prior,root):
     path = prior/"directions.pt"
     if digest(path)!=CHECKSUM:
@@ -133,11 +152,24 @@ def install(stack,model,maps,batch,source,targets,device):
                 sl = slice(j*n,(j+1)*n)
                 z = x[sl].float().reshape(n,x.size(1),len(g),-1)
                 delta = swap(z,axes)
+                match = batch[j].get("match")
+                if match is not None:
+                    mask = z.new_zeros(len(g))
+                    mask[match[l]] = 1
+                    target_norm = F.linear((delta*mask[None,None,:,None]).flatten(2),
+                                           proj.weight.float()).norm(dim=-1)
                 hs = batch[j]["heads"]
                 if hs is not None:
                     mask = z.new_zeros(len(g))
                     mask[hs[l]] = 1
                     delta *= mask[None,None,:,None]
+                if match is not None:
+                    if "rotate" in batch[j]:
+                        rnd = torch.Generator().manual_seed(SEED+1000*batch[j]["rotate"]+100*source+l)
+                        noise = torch.randn(n,1,len(g),g.size(-1),generator=rnd).to(device)
+                        delta = F.normalize(noise,dim=-1)*delta.norm(dim=-1,keepdim=True)
+                    norm = F.linear(delta.flatten(2),proj.weight.float()).norm(dim=-1)
+                    delta = delta*(target_norm/norm.clamp_min(1e-8))[:,:,None,None]
                 if batch[j]["noise"]:
                     noise = torch.randn(n,1,1,z.size(-1),generator=torch.Generator().manual_seed(
                         SEED+100*source+l)).to(device)
@@ -194,6 +226,8 @@ def run(model,s,ids,widths,args,root,status):
     maps = fit(model,s,ids,widths,args.panel_run,root)
     ranks = select(model,s,maps)
     configs = plan(ranks)
+    if args.stage=="subsets":
+        configs = subsets(configs)
     atomic_json(root/"design.json",dict(facts=FACTS,groups=GROUPS,seed=SEED,
         ranks=ranks,configs=configs,sha256=CHECKSUM))
     status("localize")

@@ -954,3 +954,31 @@ wc -l "$d/trials.jsonl"
 The script writes summary.json next to the raw data. It also works on an extracted ZIP. Expect 232 rows per task that passes the gate. Each row has seven target countries. Use clean-correct source and destination prompts only. Do not treat 56 directed pairs as independent observations. Primary condition uses 32 WikiText prompts, unit directions, post-block L10-24 and alpha one. The second template asks for a capital via a different city without naming the country. No target capital is injected.
 
 The official jacobian_for_prompt and local full calculation use the same first 49 tokens and 32 valid sites. The matched projected calculation and recombined same/future estimate use those exact sites too. Pooled32 changes sample count and length and is not a parity control. The official package provides fitting and transport. Our swap implements the paper's pseudoinverse coefficient exchange, with a separate reflection check for unit vectors. Raw vectors, the previous source-only edit, matched random edits, other bands and doubled displacement are exploratory. Use all prefill positions and greedy decoding with thinking off. Do not compare Claude success rates directly.
+
+## 21. Localizing the country intervention
+
+Use the section 20 Pod and original parity-9b-20261215T133227Z directory. The script checks the exact directions.pt hash. On a replacement Pod, restore that file from the original parity ZIP at the same path. Run once on one idle GPU.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only origin main
+tmux new-session -d -s localize9 'bash scripts/runpod/localize.sh > /workspace/results/localize9.log 2>&1'
+tail -f /workspace/results/localize9.log
+~~~
+
+~~~bash
+d=$(cat /workspace/results/latest-localize.txt)
+cat "$d/status.json"
+wc -l "$d/trials.jsonl"
+tail -5 "$d/progress.log"
+~~~
+
+Wait for Archive ready. Run this on the completed directory or extracted ZIP.
+
+~~~bash
+.venv/bin/python scripts/runpod/report_localize.py "$d"
+~~~
+
+Protocol. Recheck all clean generations. Use the one-sided source projection edit with unit directions, strength one, applied at every prompt position during prefill. Reuse pooled32 B directions, refit A on the same tokens, and check B relative error. Compare post-block residuals, mixer writes, MLP writes and independently edited pre-output-projection heads at L10 through L24 singly and together. Also test attention-only and DeltaNet-only mixer writes. The two types of mixer edits are distinct operations. A random residual direction matches the local edit norm on its own trajectory.
+
+Rank heads by the pairwise country contrast of position-averaged clean head writes on implicit prompts. Development includes both directions within each of two groups (France, Italy, Japan, Portugal) and (Germany, Spain, China, Canada). Cross uses 32 directed between-group swaps on the same eight source prompts. These are held-out combinations, not unseen prompts or independent examples. Evaluate global top sets and per-layer fractions against three seeded layer/count-matched draws. Individual tests cover the highest-ranked head of each layer. Norms sum mean per-position residual write changes across edited layers. Random head sets are not norm matched. Generated target hits measure sufficiency under this intervention, not necessity.
