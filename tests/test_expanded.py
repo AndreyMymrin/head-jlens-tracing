@@ -1,67 +1,64 @@
+import json
 from collections import Counter
-from types import SimpleNamespace
-import torch
-from torch import nn
-
-from head_jlens_tracing.jlens.expanded import (
-    TOP, SITES, conditions, evaluate, hit, matched, panels, qualify,
-)
-from head_jlens_tracing.jlens.factual import EXTRA, FACTS
+import pytest
+from head_jlens_tracing.experiments import expanded as e
 
 
-def test_factual_split():
-    rows = panels()
-    assert len(rows)==156
-    for task in {r["task"] for r in rows}:
-        dev,test = [{r["concept"] for r in rows if r["task"]==task and r["split"]==p}
-                    for p in ("dev","test")]
-        assert dev.isdisjoint(test)
-        if task in ("country","city"):
-            assert (len(dev),len(test))==(20,40)
-            assert (dev|test).isdisjoint({r[0] for r in FACTS+EXTRA[:8]})
-    assert hit("Bogota.","Bogota") and hit("eight","8")
-    assert not hit("18","8")
-    toy = {i:dict(ok=i<9,answer=i) for i in range(10)}
-    assert qualify(toy)==dict(total=90,passed=72,eligible=True)
-    toy[0]["ok"] = False
-    assert not qualify(toy)["eligible"]
+def test_new_assignment_orbits_and_balance():
+    data=e.dataset()
+    assert data==e.dataset()
+    seen=set()
+    for split,fs in data.items():
+        count=2 if split=="selection" else 1
+        assert len(fs)==225*count
+        assert set(Counter(f["stratum"] for f in fs).values())=={count}
+        for f in fs:
+            assert set(f["lockers"])-set(e.BOXES) or set(f["items"])-set(e.ITEMS)
+            assert len(set(f["colors"]))==4
+            for o in range(2):
+                for r in range(2):
+                    parts,expected=e.scene(f,o,r,False)
+                    facts=frozenset(parts[0][0].splitlines()[1:13])
+                    assert len(facts)==12 and facts not in seen
+                    seen.add(facts)
+                    locker=f["lockers"][o]
+                    item=f["items"][o^r]
+                    assert f"Alice owns locker {locker}." in facts
+                    assert f"Locker {locker} contains the {item}." in facts
+                    assert f"The {item} is {expected}." in facts
+    assert len(seen)==4500
 
 
-def test_layer_controls():
-    for seed in range(27100,27110):
-        group = matched(seed)
-        assert set(group)<=set(SITES)-set(TOP)
-        assert len(set(group))==16
-        assert Counter(l for l,h in group)==Counter(l for l,h in TOP)
+def records(fs):
+    return [dict(family=f["id"],owner=o,rule=r,expected=f["colors"][o^r],raw=f["colors"][o^r])
+            for f in fs for o in range(2) for r in range(2)]
 
 
-class Block(nn.Module):
-    def __init__(self):
-        super().__init__()
-        self.self_attn = nn.Module()
-        self.self_attn.o_proj = nn.Linear(32,32,bias=False)
-        self.mlp = nn.Linear(32,32,bias=False)
-
-    def forward(self,x):
-        z = x + self.self_attn.o_proj(x)
-        return z+self.mlp(z)*.01
-
-
-def test_cut_path_and_hook_cleanup():
-    torch.manual_seed(7)
-    layers = nn.ModuleList(Block() for _ in range(32))
-    maps = {l:(torch.randn(32,3,1),torch.randn(3,32)) for l in range(32)}
-    maps[20][0][4,:,0] = torch.tensor([1.,-1.,-1.])
-    def generate(x,**kw):
-        v = torch.ones(*x.shape,32)
-        for block in layers:
-            v = block(v)
-        return SimpleNamespace(logits=[v[:,-1]],sequences=x)
-    model = SimpleNamespace(layers=layers,generate=generate)
-    session = SimpleNamespace(model=model,tok=SimpleNamespace(eos_token_id=1,batch_decode=lambda *a,**k:[]))
-    cfg = conditions()
-    _,y,signals = evaluate(model,session,maps,torch.ones(1,3,dtype=torch.long),0,[1,2],cfg,True)
-    assert torch.equal(y[0],y[list(cfg).index("pathnull")])
-    assert not torch.equal(y[0],y[list(cfg).index("pathBC")])
-    assert len(signals)==12*33
-    assert all(not m._forward_hooks and not m._forward_pre_hooks for m in layers.modules())
+def test_gate_boundary_and_evidence(tmp_path):
+    data=e.dataset()
+    fs=data["validation"]
+    rows=records(fs)
+    for row in rows[:180]:
+        row["raw"]="invalid"
+    result=e.score(rows,fs)
+    assert result["passed"] and result["ownership_correct"]==result["rule_correct"]==360
+    def save(name,value):
+        (tmp_path/name).write_text(json.dumps(value))
+    save("protocol.json",dict(revision=e.REVISION,profile=e.PROFILE,thinking=False,dataset=e.fingerprint(data)))
+    save("status.json",dict(status="gate_failed"))
+    with pytest.raises(ValueError):
+        e.approved_split(tmp_path)
+    save("status.json",dict(status="gate_passed",records=e.fingerprint(rows)))
+    save("gate.json",result)
+    path=tmp_path/"generations.jsonl"
+    path.write_text("\n".join(map(json.dumps,rows)))
+    assert e.approved_split(tmp_path)==data["selection"]
+    rows[180]["raw"]="invalid"
+    assert not e.score(rows,fs)["passed"]
+    path.write_text("\n".join(map(json.dumps,rows)))
+    with pytest.raises(ValueError):
+        e.approved_split(tmp_path)
+    with pytest.raises(ValueError):
+        e.score(rows[:-1],fs)
+    with pytest.raises(ValueError):
+        e.score(rows+rows[:1],fs)
