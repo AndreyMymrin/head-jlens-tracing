@@ -358,3 +358,21 @@ Spider to ant changed 8 to 6 for Top 16 and residual. Cross-family transfer was 
 * The isolated A to B to D path gave +0.009, via C +0.002, via BC +0.008 (descriptive source bootstrap 95% interval -0.011 to +0.026). Maximum null discrepancy was zero. This fails to support the proposed direct serial path. Aggregate restoration can involve indirect or parallel paths. Interpret only first-token effects because cache histories differ.
 * After deleting ABCD, clamping the development-selected L31H12, L31H15 and L25H8 to clean reduced accuracy from 24 to 11 of 40. Median-ranked control clamping retained 24. Added margin deterioration was 2.863 logits (source bootstrap 2.154 to 3.558) vs 0.013 control. This is consistent with functional compensation. Specific adaptive repair requires stronger layer and magnitude matched controls and individual restorations. Candidates for single deletions and their responses are in frozen.json and report.json.
 * All manipulations are prefill-only. First-token margins use canonical answer spellings, and can miss alternate tokenizations. Intervals condition on sampled targets and have no multiplicity correction. See RunPod section 23 for reproducibility.
+
+## 2026-12-15 | Compensation at the final mixer
+
+Run compensation-9b-20261215T163846Z, code 74aab21, one Qwen3.5-9B load on L40S, SHA-256 0be0738ed505f27a2a4e17318e1ecdafe7268cabbc77b24e3f2fd5d2b3ec45a7. All 60 city prompts passed. Same 20 development and 40 test sources as the previous run. This is a follow-up, not a new independent test. E = L25H8, F = L31H12 and G = L31H15. Positive shifts mean that clamping to clean hurts the correct capital's first-token margin relative to the Top 4 attenuated baseline, averaged over the same two distractors. See RunPod section 24.
+
+| Top 4 attenuation | Correct baseline | Correct FG clamp | Correct EFG clamp | FG shift | EFG shift |
+|---|---:|---:|---:|---:|---:|
+| 0% | 40 | 40 | 40 | 0 | 0 |
+| 25% | 40 | 39 | 39 | 0.158 | 0.173 |
+| 50% | 38 | 37 | 37 | 0.557 | 0.559 |
+| 75% | 36 | 25 | 26 | 1.522 | 1.459 |
+| 100% | 23 | 10 | 11 | 3.157 | 2.875 |
+
+At full deletion, E, F, G, EF and EG clamping retained 24, 15, 17, 16 and 18 correct, with shifts -0.143, 2.155, 0.960, 1.929 and 0.762. The baseline differs from the earlier 24/40 on Colombia (Madrid instead of Bogota). The reason is unresolved. The EFG 11/40 correct set reproduced exactly.
+
+FG shifts were positive for 40/40 sources (source bootstrap 95% interval 2.57 to 3.80). Five nearest layer and norm controls averaged -1.303. Three included L31H14 and improved margins substantially. The other two shifted by +0.15 and approximately zero. FG minus mean control was +4.459 [3.64, 5.33]. EFG controls averaged -2.183 and all included L31H14. On test their summed last-position norms were 100-104% of EFG and position-averaged norms 79-89%. Controls overlap and are imperfect. E minus controls was -0.068 [-0.331, 0.138]. No evidence for E as a standalone compensator here.
+
+For F, G and FG, earlier-only restoration had exactly zero first-token effect and last-only equaled all-position restoration on every trial. This follows from the final mixer's location. Holding the final MLP write at the attenuated baseline left FG shift +2.334 vs total +3.157. The residual route includes final normalization and unembedding. The difference is conditional on the MLP clamp. At full deletion the last-position normalized source contrasts shifted by -0.056 and +0.331 for country and +3.216 and +2.506 for capital (F and G). These are descriptive readouts, not evidence that the final heads recompute the country. The result supports output-level buffering, with no demonstrated adaptive repair algorithm. Next isolate L31H14, compare independent controls and test earlier mediators and fresh sources.
