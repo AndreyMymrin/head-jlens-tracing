@@ -12,6 +12,7 @@ echo "$dir" | tee "$base/latest-citybench.txt"
 .venv/bin/python -u -m head_jlens_tracing.jlens.universal citybench \
   --manifest "$base/three-hop-models.json" --corpus /workspace/data/qwen9b-jlens-corpus.json \
   --panel-run "$base/global_scan-9b-20261216T101630Z" --prompts 32 --run-dir "$dir"
+.venv/bin/python scripts/runpod/report_citybench.py "$dir"
 git rev-parse HEAD > "$dir/commit.txt"
 .venv/bin/python -m zipfile -c "$dir-results.zip" "$dir"/*.json "$dir"/*.log "$dir"/commit.txt "$dir"/features_*.pt "$dir"/patch_*.pt
 .venv/bin/python -m zipfile -t "$dir-results.zip"

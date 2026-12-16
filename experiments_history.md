@@ -441,3 +441,17 @@ Lift divides mean selected test effect by the all-site mean within each family. 
 Head rho for pooled/same/future was -0.076/-0.182/0.149 for DeltaNet and 0.266/0.208/0.072 for full attention. Equal-weight means of within-layer correlations were 0.17/0.18/0.18. Leave-one-source-out global future rho ranged from 0.142 to 0.165. For zero and mean ablation targets, future rho was 0.374 and 0.293 vs pooled 0.143 and 0.083. These comparisons do not support uniform superiority of either lens. Semantic swap uses pooled J directions and is a dependent secondary target.
 
 L23H8 ranked first under future, BRS patch and test donor patch. L29H23 ranked first under pooled and tenth under test patch. L1 and L2 MLP ranked 32 and 26 by pooled country score but 2 and 1 by test effect. BRS patch recovered L1, L0 and L2 MLP, with rho varying from 0.203 to 0.793 on leave-one-source-out. No lens recovered any of the top three MLPs. Full patching can move entity information beyond a country direction. The ranking target measures impact, not bridge specificity or direct routing. Next compare against role-specific controllable interventions on independent cities, retaining direct patch as a mandatory comparator.
+
+### 2026-12-16. Within-layer reranking of the global scan
+
+Reused the same 4 dev and 8 test sources and the absolute implicit patch target. Z-scoring each development predictor across heads within each layer changed global Spearman rho and top-decile lift as follows.
+
+| Predictor | Raw rho | Layer rho | Raw lift | Layer lift |
+|---|---:|---:|---:|---:|
+| Pooled | .032 | .131 | 3.31 | 2.55 |
+| Same | -.060 | .117 | 3.31 | 2.59 |
+| Future | .158 | .135 | 2.50 | 2.42 |
+| BRS patch | .337 | .188 | 3.55 | 2.97 |
+| Direct patch | .333 | .167 | 3.58 | 2.99 |
+
+Future, BRS and direct changed their first choice from L23H8 to L20H4. Layer normalization helped overall ranks for two lenses but decreased lift across all five. No within-layer MLP comparison is possible. Script scripts/runpod/report_citybench.py accepts the extracted global scan with atlas_means.pt.

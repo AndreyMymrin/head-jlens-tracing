@@ -1158,3 +1158,30 @@ For two optional figures, extract both archives into one directory and run the f
 ~~~
 
 The figures use development-selected rows and test means. The atlas shows the final 24 positions, right aligned across prompts. A future-only score at the final position applies a corpus-average lens and cannot establish actual future transfer on that prompt.
+
+## 27. Multi-city causal benchmark
+
+Requires the environment above, the original global scan maps.pt and words.json, and the same corpus and model manifest. Use a fresh tmux session. The published J++ artifact is checked by SHA-256. The R approximation modifies backward propagation through residual RMSNorm and gated MLP only. J and R use four fitting texts, released J++ uses 64. Compare post-block residuals L0-30 on implicit questions with a fixed 60-country vocabulary. Mean and final-position MRR and Recall@10 are descriptive, without vocabulary filtering or full-vocabulary decoding.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+.venv/bin/python -m pip install --no-cache-dir scipy
+curl -fLsS --retry 3 https://huggingface.co/koayon/jpp-lenses/resolve/main/qwen3.5-9b/lens.pt -o /root/jpp9.pt
+tmux new -ds citybench 'bash scripts/runpod/citybench.sh > /root/citybench.log 2>&1'
+tail -f /root/citybench.log
+~~~
+
+After Archive ready, verify the run and regenerate the CPU report if needed.
+
+~~~bash
+cd /root/head-jlens-tracing
+d=$(cat /workspace/results/latest-citybench.txt)
+cat "$d/status.json"
+.venv/bin/python scripts/runpod/report_citybench.py "$d"
+.venv/bin/python -m zipfile -t "$d-results.zip"
+~~~
+
+The same report accepts the previous global scan folder with atlas_means.pt and all scan files. Head layer scores are z-scored within each layer after development aggregation. MLPs are ranked across layers. Norm is the native pre-projection head norm or MLP output norm. Logit scores use raw linear projections with final gain and no RMS denominator. BRS uses development patch effects, not mask gradients.
+
+Each country has two additional city prompts and one original prompt. Gate new cities with 80% changed-answer pair accuracy per task and split. Explicit questions are reused once per country. Choose one new eligible source per country, preferring length-matched same-country controls. Donors can repeat within split. The primary metric uses absolute first-token margin change on implicit cross-country patches. Same-country controls use the same competing answer. Specificity is a secondary positive-part difference in magnitudes on matched sources. These controls do not establish causal mediation. Countries overlap previous runs.
