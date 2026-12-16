@@ -455,3 +455,14 @@ Reused the same 4 dev and 8 test sources and the absolute implicit patch target.
 | Direct patch | .333 | .167 | 3.58 | 2.99 |
 
 Future, BRS and direct changed their first choice from L23H8 to L20H4. Layer normalization helped overall ranks for two lenses but decreased lift across all five. No within-layer MLP comparison is possible. Script scripts/runpod/report_citybench.py accepts the extracted global scan with atlas_means.pt.
+
+### 2026-12-16. Citybench behavioral gate
+
+Run citybench-9b-20261216T115359Z. Two additional cities per country, original split. Both generations must be correct, ordered pairs with different answers only. Repeated cities and countries make pair counts dependent.
+
+| Split | Lookup | Explicit | Implicit |
+|---|---:|---:|---:|
+| Dev | 1444/1520 | 380/380 | 1370/1520 |
+| Test | 5930/6240 | 1560/1560 | 6084/6240 |
+
+All gates exceeded 80%. Selected 20 dev and 40 test sources with correct generations and aligned cross-country donors. Same-country aligned controls cover 16 dev and 29 test sources. Control cities may include the original city. The source selection conditions on success. Fitting and feature capture completed, causal ranking pending.
