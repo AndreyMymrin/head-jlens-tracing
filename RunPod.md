@@ -1082,3 +1082,36 @@ sha256sum "$d-results.zip"
 The city gate keeps both-correct pairs at an 80% threshold in each split. Scale prefill Top 4 writes by 1 minus dose with doses 0, .25, .5, .75 and 1. Clamp each nonempty subset of E (L25H8), F (L31H12) and G (L31H15) to its clean output. Each row uses the same two target capitals as section 23. Positive local shifts indicate a worse correct-versus-target margin after clamping. The five nearest control groups per subset exclude EFG and match layers exactly. Their distance sums squared log ratios of mean and last-position projected change norms at full deletion on development. Inspect actual distances in design.json. Controls may overlap and are not independent replicates.
 
 For F, G and FG, compare final position, earlier positions and all positions. The fixed_mlp arm holds the final MLP write at the attenuated baseline, leaving residual addition, final normalization and unembedding active. Compare first-token margins, not subsequent generation. Subtracting this effect from total is a conditional contrast, not a unique decomposition. L31 cannot send information to another mixer within the same prefill. Semantic readouts use normalized head directions and source minus mean of two targets. Source bootstrap intervals condition on targets and are exploratory.
+
+## 25. Internal compensation and L31H14
+
+Start with section 1 on a fresh pod. Reuse the verified 9B manifest, model cache and 32-text corpus from section 23. One offline process runs all four analyses.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only origin main
+.venv/bin/python -m pip install --no-cache-dir transformers==5.27.0
+tmux new-session -d -s internal9 'bash scripts/runpod/internal.sh > /workspace/results/internal9.log 2>&1'
+tail -f /workspace/results/internal9.log
+~~~
+
+Monitor from another terminal.
+
+~~~bash
+watch -n 5 'd=$(cat /workspace/results/latest-internal.txt); cat "$d/status.json"; tail -3 "$d/progress.log"; wc -l "$d/components.jsonl" 2>/dev/null; nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv'
+~~~
+
+After Archive ready, verify the zip and create the derived summary.json. The report can run locally against the extracted directory.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only origin main
+d=$(cat /workspace/results/latest-internal.txt)
+.venv/bin/python -m zipfile -t "$d-results.zip"
+.venv/bin/python scripts/runpod/report_internal.py "$d"
+sha256sum "$d-results.zip"
+~~~
+
+The 60 city prompts repeat section 24. The 80% pair gate precedes fitting. Top 4 are either zeroed or edited toward another country using the source-only swap. Both are prefill-only. Rank L25-30 heads and MLPs separately for each perturbation on development, using mean last-position change along the unit country contrast after projecting out the unit capital contrast. Choose up to three positive heads and one positive MLP. Compare clean restorations with three same-layer groups nearest by development mean last-position projected change norm. Controls may overlap. The cross condition uses heads selected under the other perturbation. L31H14 deletion and clean restoration are separate output controls.
+
+Trajectory rows measure perturbed minus clean residual scores after L20 through L30 at the last prompt position. Local axes change across layers. Fixed axes reuse B30 directions throughout. Source and target are individual country scores. Orthogonalization removes a single linear capital contrast only. The report orients clamp effects so positive means losing source evidence at B30 or worsening the source logit margin. Inspect both effects and the matched controls. Bootstrap intervals are exploratory and resample source cities with two fixed targets. No fresh holdout is implied.
