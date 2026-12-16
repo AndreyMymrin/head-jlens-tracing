@@ -197,7 +197,7 @@ def main():
     from huggingface_hub.constants import HF_HUB_CACHE
     from ..experiments.compare_three_hop import verify
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256","omega64","semantic","circuits","pathways","parity","localize","subsets","factual","expanded","compensation","internal","global_scan"])
+    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256","omega64","semantic","circuits","pathways","parity","localize","subsets","factual","expanded","compensation","internal","citybench","global_scan"])
     for key in ("run-dir","manifest","corpus"):
         p.add_argument("--"+key,type=Path,required=True)
     p.add_argument("--prompts",type=int,default=2)
@@ -279,8 +279,10 @@ def main():
                     r["heads"]!=(32 if r["kind"]=="delta" else 16) for r in rows):
                 raise RuntimeError("Structural checks failed")
             logging.info("Structural prompt %d/%d passed",j+1,len(pre))
-        if args.stage in ("localize","subsets","factual","expanded","compensation","internal","global_scan"):
-            if args.stage=='global_scan':
+        if args.stage in ("localize","subsets","factual","expanded","compensation","internal","citybench","global_scan"):
+            if args.stage=='citybench':
+                from .citybench import run
+            elif args.stage=='global_scan':
                 from .global_scan import run
             elif args.stage=='internal':
                 from .internal import run
