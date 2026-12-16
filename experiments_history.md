@@ -413,3 +413,31 @@ The 133,632 individual prefill interventions include zero, development mean, ful
 L1 MLP zero ablation changed margins by 6.38, 0.30 and 4.78. Mean replacement gave 6.66, 0.57 and 5.34. L1 donor patches shifted the last-position L23H8 country contrast by 5.41, 1.12 and 5.25. L2 patches gave 7.72, 7.01 and 7.45. This is a downstream response with unrestricted intervening computation. Full patches can replace the input entity. The pattern motivates position-specific L1/L2 tests and mediation through L23H8. It does not show that L1 retrieves countries or prove a direct edge. L23H8 led development semantic edits for both capital tasks, while L31H14 led lookup where country was the actual answer.
 
 Local verified archives (SHA-256): full 44444aa264088bd5da1fb822b0d864555bdda56e702becab21ec5fb4effcce38, results 4fe458f79ec4c2a2c1392714da8805cdb8825d65f0195b35f6a4ac2968778f0f. The full copy includes positional tensors, maps and compact readouts.
+
+## 2026-12-16 | Retrospective baseline benchmark on global_scan-9b-20261216T101630Z
+
+Local analysis of the existing 133,632 intervention records. No model or GPU rerun. Run the following from the repository root with PyTorch, NumPy and SciPy installed after extracting the scan and compact atlas or generating atlas_means.pt with report_global_scan.py.
+
+~~~bash
+python scripts/runpod/retrospective.py results/global_scan-9b-20261216T101630Z-results
+~~~
+
+The retrospective subdirectory contains metrics.csv (all tasks and intervention targets), scores.csv (site rankings and test patch effect), intervals.json (2,000 paired source bootstrap resamples of development and test separately) and sensitivity.json (leave one source out and head-type splits). The 4 development and 8 test source countries have one aligned donor each. Donors can recur as sources within a split. The same test scenes were already inspected in the global pilot. Results are exploratory.
+
+The primary target is mean absolute change in donor minus source first-token margin after full donor patching in city-to-capital prompts. Source scores for each lens are the absolute value of the position-averaged raw correct-country readout, averaged across the same four development sources. This is a fixed-label score, not a country-versus-distractor contrast. BRS adapts [Bridge Routing Heads](https://arxiv.org/abs/2610.09733) as z(lookup) + z(implicit) - z(explicit), standardizing each task's mean absolute development intervention effect within the component family. Original gradient-mask scores were unavailable. Direct patch uses only the implicit development effect for this comparison. Both BRS and direct approaches require causal labels. All rankings are frozen before computing test metrics. No test interventions enter predictor fitting.
+
+| Predictor | Head Spearman | Head lift | Head overlap | MLP Spearman | MLP lift | MLP overlap |
+|---|---:|---:|---:|---:|---:|---:|
+| Pooled J | 0.032 | 3.31 | 32.1% | 0.120 | 1.04 | 0/3 |
+| Same-position | -0.060 | 3.31 | 27.8% | 0.138 | 1.04 | 0/3 |
+| Future-only | 0.158 | 2.50 | 28.1% | 0.009 | 1.01 | 0/3 |
+| BRS zero | 0.237 | 3.17 | 35.4% | 0.324 | 3.93 | 2/3 |
+| BRS mean | 0.275 | 3.20 | 40.0% | 0.293 | 4.74 | 3/3 |
+| BRS patch | 0.337 | 3.55 | 45.4% | 0.727 | 4.74 | 3/3 |
+| Direct patch | 0.333 | 3.58 | 50.1% | 0.881 | 4.50 | 2/3 |
+
+Lift divides mean selected test effect by the all-site mean within each family. Overlap compares the selected and actual top deciles (90 of 896 heads and 3 of 32 MLPs) with fractional boundary ties. Spearman uses average ranks for ties. For heads the paired bootstrap difference in rho for future minus pooled was +0.126 [0.041, 0.140]. BRS patch minus direct patch was +0.004 [-0.056, 0.047]. The latter adds no convincing ranking advantage. Intervals are descriptive and conditional on the observed donors, fitted maps and prompts.
+
+Head rho for pooled/same/future was -0.076/-0.182/0.149 for DeltaNet and 0.266/0.208/0.072 for full attention. Equal-weight means of within-layer correlations were 0.17/0.18/0.18. Leave-one-source-out global future rho ranged from 0.142 to 0.165. For zero and mean ablation targets, future rho was 0.374 and 0.293 vs pooled 0.143 and 0.083. These comparisons do not support uniform superiority of either lens. Semantic swap uses pooled J directions and is a dependent secondary target.
+
+L23H8 ranked first under future, BRS patch and test donor patch. L29H23 ranked first under pooled and tenth under test patch. L1 and L2 MLP ranked 32 and 26 by pooled country score but 2 and 1 by test effect. BRS patch recovered L1, L0 and L2 MLP, with rho varying from 0.203 to 0.793 on leave-one-source-out. No lens recovered any of the top three MLPs. Full patching can move entity information beyond a country direction. The ranking target measures impact, not bridge specificity or direct routing. Next compare against role-specific controllable interventions on independent cities, retaining direct patch as a mandatory comparator.
