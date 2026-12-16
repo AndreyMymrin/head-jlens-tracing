@@ -1149,3 +1149,12 @@ sha256sum "$d-"*.zip
 The three tasks are city to country, country to capital, and city to capital. All 60 triples are gated by task and split at 80% both correct. Atlas tensors cover every prompt and have dimensions band, position, label, site. Bands are pooled, same and future. The last two labels are literal country and capital tokens. Mean token unembeddings handle multi-token labels. Raw J-scores are descriptive, with no cross-concept calibration. The pilot uses 32 valid positions on each of four independent corpus texts, 16 randomized orthogonal probes per text and one pooled VJP per label. Future equals pooled minus same. Additivity checks arithmetic only.
 
 Scan the first four development and eight test triples with clean-correct matched donors and equal prompt lengths across each corresponding task. The first different eligible cyclic donor is used. Intervene at all prefill positions in one component at a time. Mean replacement averages correct development examples and positions. Semantic edits use country directions for all tasks. Each scan file includes first-token IDs and deltas of shape [928,4,67]. Column zero measures donor minus source first-token margin relative to an intact row of the same batch. Remaining columns track donor minus source city, country and capital J-scores at the final prompt position in design.json readout order. Upstream components should not respond. Development ranks are frozen for descriptive test summaries. Each list entry contains site, development mean and test mean. The pilot is exploratory and shares entities with earlier studies.
+
+For two optional figures, extract both archives into one directory and run the following after generating the summaries. Matplotlib is only required for plotting.
+
+~~~bash
+.venv/bin/python -m pip install matplotlib
+.venv/bin/python scripts/runpod/plot_global_scan.py "$d"
+~~~
+
+The figures use development-selected rows and test means. The atlas shows the final 24 positions, right aligned across prompts. A future-only score at the final position applies a corpus-average lens and cannot establish actual future transfer on that prompt.

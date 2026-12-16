@@ -393,3 +393,23 @@ Under swap the group supported the source score by 0.110 and suppressed the targ
 The fixed B30 orthogonal country deficit versus clean after zero was -4.147 at B24, -5.215 at B26 and -3.814 at B30. Fixed capital deficit worsened from -4.365 at B26 to -7.719 at B30. Under swap the fixed orthogonal deficit went from -10.264 at B26 to -9.745 at B28 then -13.313 at B30. Both searches selected L30 MLP. Restoring it during swap reduced country evidence by 0.322 but improved the correct capital margin by 2.920. A country readout alone is insufficient to identify output repair.
 
 L31H14 clean restoration after zero raised correct answers from 24 to 38 of 40, while deleting the head reduced them to 21. Clean deletion alone kept 40/40 but worsened the mean margin by 2.514. During swap clean restoration raised original answers from 31 to 52 of 80, deletion to 33. Pre-L31 discrepancies were zero. Clean writes may reintroduce the answer. These probes cannot establish active interference. Next confirm L27H7 and L25H9 on new sources with position-specific edits, direction-selective clamps and norm-matched controls.
+
+## 2026-12-16 | Global three-task pilot across 896 heads and 32 MLPs
+
+Run global_scan-9b-20261216T101630Z, code b9b092d, one A40 load, Qwen3.5-9B, Transformers 5.27.0. All 180 generated answers were correct. All six gates passed (380/380 development and 1560/1560 test pairs per task). Of 55 triples with compatible donors, the first 4 development and 8 test triples entered the expensive pilot, one donor per source. The tasks below are city to country (lookup), country to capital (explicit) and city to capital (implicit). Earlier studies used these entities. See section 26 of RunPod.md.
+
+All positions were scored for all 180 prompts. The fit used four corpus texts, 32 positions per text and 16 orthogonal sign probes. Relative additivity error stayed below 8.4e-7. This checks arithmetic, not estimator accuracy or fit convergence. Across all tasks, development selected L31 MLP as the highest pooled and same-position mean country readout and L23H8 as the highest future-only readout. Its test future-only scores were 0.52, 0.57 and 0.41. L29H23 pooled scores were 5.02, 5.36 and 4.31. Raw scores depend on scale and are not calibrated for selectivity.
+
+The 133,632 individual prefill interventions include zero, development mean, full donor patch and country direction swap. The 36 unmodified first-token baselines matched. Maximum upstream discrepancy was zero. Test changes in donor minus source first-token margin are shown in logits. Counts measure donor first-token hits after full patching only.
+
+| Component | Lookup patch | Explicit patch | Implicit patch | Donor hits / 8 in task order | Implicit country swap |
+|---|---:|---:|---:|---|---:|
+| L1 MLP | 16.42 | 0.14 | 12.99 | 3, 0, 2 | -0.06 |
+| L2 MLP | 26.27 | 20.61 | 21.21 | 7, 5, 8 | -0.02 |
+| L23H8 | 7.87 | 16.64 | 8.36 | 0, 5, 1 | 2.30 |
+| L26 MLP | 9.19 | 10.23 | 7.10 | 1, 0, 0 | 0.25 |
+| L29H23 | 2.08 | 0.77 | 0.94 | 0, 0, 0 | 0.38 |
+
+L1 MLP zero ablation changed margins by 6.38, 0.30 and 4.78. Mean replacement gave 6.66, 0.57 and 5.34. L1 donor patches shifted the last-position L23H8 country contrast by 5.41, 1.12 and 5.25. L2 patches gave 7.72, 7.01 and 7.45. This is a downstream response with unrestricted intervening computation. Full patches can replace the input entity. The pattern motivates position-specific L1/L2 tests and mediation through L23H8. It does not show that L1 retrieves countries or prove a direct edge. L23H8 led development semantic edits for both capital tasks, while L31H14 led lookup where country was the actual answer.
+
+Local verified archives (SHA-256): full 44444aa264088bd5da1fb822b0d864555bdda56e702becab21ec5fb4effcce38, results 4fe458f79ec4c2a2c1392714da8805cdb8825d65f0195b35f6a4ac2968778f0f. The full copy includes positional tensors, maps and compact readouts.
