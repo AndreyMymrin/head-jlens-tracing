@@ -466,3 +466,46 @@ Run citybench-9b-20261216T115359Z. Two additional cities per country, original s
 | Test | 5930/6240 | 1560/1560 | 6084/6240 |
 
 All gates exceeded 80%. Selected 20 dev and 40 test sources with correct generations and aligned cross-country donors. Same-country aligned controls cover 16 dev and 29 test sources. Control cities may include the original city. The source selection conditions on success. Fitting and feature capture completed, causal ranking pending.
+
+### 2026-12-16. Citybench completed
+
+All 100 patch files and 120 feature files from citybench-9b-20261216T115359Z. Results ZIP SHA256 d16d0bae7c7a975af86553db633122482698b1608950c73ab73779dd5683717c. The local report reproduced the remote JSON exactly. Run scripts/runpod/report_citybench.py and then scripts/runpod/audit_citybench.py on the extracted directory.
+
+Country MRR on 80 implicit test prompts, closed set of 60 countries, averaged over layers. Both new cities are included regardless of behavioral success. Mean pools positions before ranking.
+
+| Readout | Mean L0-9 | Mean L10-19 | Mean L20-30 | Mean all | Last all |
+|---|---:|---:|---:|---:|---:|
+| J | .135 | .175 | .719 | .355 | .402 |
+| R approximation | .152 | .220 | .752 | .387 | .401 |
+| Released J++ | .277 | .536 | .759 | .531 | .431 |
+
+Paired country bootstrap (2000 draws) for J++ minus J, mean positions, gives [.122,.224] overall and [.261,.455] on L10-19. On L0-9 last position J++ scored .086 vs J .089. Fitting budgets differ (64 vs 4 texts). This compares residual readouts, without isolating filtering or testing head-level J++.
+
+Development ranking vs 40 test sources, absolute first-token donor minus source margin change under all-position full patch. Layer columns use within-layer head z-scores. Lift is for the top decile.
+
+| Predictor | Head rho | Layer rho | Raw lift | MLP rho |
+|---|---:|---:|---:|---:|
+| Pooled | .094 | .203 | 3.61 | .093 |
+| Same | -.021 | .197 | 3.61 | .089 |
+| Future | .209 | .213 | 2.67 | .016 |
+| Norm | -.156 | .202 | 2.96 | -.068 |
+| Country logit last | -.043 | .243 | 3.71 | -.052 |
+| Answer logit last | -.060 | .258 | 3.67 | -.053 |
+| BRS patch | .734 | .306 | 4.31 | .744 |
+| Direct patch | .789 | .360 | 4.39 | .969 |
+
+Excluding L31 heads, future .263 vs pooled .052 and direct .783. Future minus pooled descriptive source bootstrap interval [.156,.227] (500 dev/test resamples, fixed donors, shared entities). Future and direct both selected L23H8. Pooled and same selected L29H23. BRS patch selected L31H14. Both intervention baselines recovered all top three MLPs, none of the clean predictors did. The answer baseline uses the known answer. Intervention baselines have a higher selection cost.
+
+| Site | Absolute delta 40 | Donor first token /40 | Cross absolute 29 | Same absolute 29 | Source first token lost on same /29 |
+|---|---:|---:|---:|---:|---:|
+| L0 MLP | 12.23 | 9 | 10.46 | 5.10 | 10 |
+| L1 MLP | 12.88 | 9 | 11.93 | 3.28 | 7 |
+| L2 MLP | 15.86 | 22 | 15.77 | 1.54 | 1 |
+| L20H4 | 3.07 | 0 | 3.18 | .20 | 0 |
+| L23H8 | 7.86 | 4 | 8.15 | .53 | 0 |
+| L24H23 | 4.65 | 3 | 4.76 | .20 | 0 |
+| L26 MLP | 8.78 | 7 | 9.47 | .39 | 0 |
+| L31H14 | 6.76 | 3 | 6.68 | .21 | 0 |
+| L31H12 | 2.09 | 0 | 2.03 | .25 | 0 |
+
+L31H12 signed change was -2.05. Opposite sign alone cannot establish compensation. Matched comparisons use the same rival capital for both edits. A country change also changes the correct capital, so neither country mediation nor a direct edge is identified. Prioritize a crossed country vs answer test, then path-specific restoration for L2 MLP and L23H8/L24H23 with L26 MLP as a downstream candidate. Evaluate full generation separately.
