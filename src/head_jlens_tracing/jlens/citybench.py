@@ -135,7 +135,7 @@ def rfit(model,ids,u):
         return y.detach()+(y-y.detach())*.5
     def silu(_,args,y):
         x = args[0]
-        return y.detach()+(x-x.detach())
+        return y.detach()+(x-x.detach())*x.detach().sigmoid()
     acc = u.new_zeros(31,len(u),u.size(1))
     with ExitStack() as stack:
         for b in model.layers:
