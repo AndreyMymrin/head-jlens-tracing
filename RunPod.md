@@ -1359,3 +1359,41 @@ unzip -tq "$d-results.zip"
 * cooperation.jsonl measures joint minus partner minus country plus control with B fixed clean or injected. D is replaced at all aligned positions. Through layer 20 mixer inclusive use donor D. Later sites use D from the A run. Separate these regimes and treat downstream D as a joint replay. Select five extremes per sign direction by development mean and add nearest-layer same-kind controls.
 * paths.jsonl adds only the projected source write to the receiver norm input and replays its final output in a clean run. Q/K/V and the output gate use the isolated change in one projection with the others held clean. A_B_C replays the isolated B response through C. B_C and B_MLP routes use country injection. A_stop_B clamps final B only. Sham routes check numerical drift. B and C vectors follow city, country, answer order.
 * response files contain group means across 928 sites, three bands and three contrasts plus activation change norms. Design records axis order. For each later site rank the strongest absolute group mean retaining sign, separately by band and country or answer, plus maximum group norm. Freeze both tails and controls on development. restore.jsonl compares clean restoration at all positions and final only on test. L31 is a separate output-stage diagnostic. Compare controls and report uncertainty before attributing cooperation or compensation.
+
+## 31. Token values, necessity, opposition, cooperation and numerical audit
+
+Use the section 30 environment and original crossed panel. A single Qwen3.5-9B session interleaves all five studies per pair. Requires the original maps, model cache, corpus and manifest. Use an A40 or equivalent. No resident process is required.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+tmux new -ds value_audit 'bash scripts/runpod/value_audit.sh >/root/value_audit.log 2>&1'
+tail -f /root/value_audit.log
+~~~
+
+Monitor from a second terminal. The test panel skips shared first tokens. A fresh launch creates a new directory.
+
+~~~bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-value_audit.txt)
+echo "$d"
+cat "$d/status.json"
+tail -5 /root/value_audit.log
+wc -l "$d"/*.jsonl 2>/dev/null
+nvidia-smi --query-gpu=name,memory.used,utilization.gpu --format=csv
+'
+~~~
+
+Wait for Report ready. Download the verified ZIP.
+
+~~~bash
+d=$(cat /workspace/results/latest-value_audit.txt)
+ls -lh "$d-results.zip"
+unzip -tq "$d-results.zip"
+~~~
+
+1. values.jsonl reconstructs the isolated L20H4 to L23H8 route at the final prompt position with RoPE, grouped KV and output gate. Each only row replays one value difference with clean attention and gate. Subtract leave_out from v for necessity within this route. Compare signed country score, absolute score, clean scaled QK, attention, V and delta V norms against margin effects within each prompt. QK and attention share a ranking.
+2. Compare full, V only, no_v (changed QK and gate with clean V), QK only, gate only and sham. Top and exclude use one or three positions by absolute country contribution, attention or clean V norm.
+3. opposition.jsonl restores L23 MLP, L24H23 and L24H30 individually and jointly with controls. Responses are changes along normalized source and donor country and answer axes. Negative removal indicates opposition. Reverse swap starts from the donor with reversed endpoints. Country replays A-induced projected change. Swap exchanges coefficients, remove subtracts the two-axis projection. Full replaces final B from the donor.
+4. partners.jsonl screens sites strictly downstream of A excluding B, using A-induced replay only. B is clamped clean or country-injected. Freeze both tails on dev, test individuals, pairs and groups of five plus nearest controls. Check actual group membership because controls can coincide. Earlier-than-B partners are evaluated conditional on the B clamp.
+5. Fixed evaluation batches of 18 include controls. audit.jsonl checks native and BF16 reconstruction against FP32 attention arithmetic on captured projections, and token summation. The model stays BF16. Check sham scales before interpreting small effects. generation.jsonl records greedy answers for 16 main conditions per pair. Filter clean failures. The 20 dev and 39 eligible test sources reuse previous capital questions. This is exploratory.
