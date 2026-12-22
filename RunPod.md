@@ -1513,3 +1513,43 @@ The main five journals record greedy answers and first-token donor margin shifts
 3. conflict.jsonl (18). Match clean B source removal norm for donor addition, coefficient swap direction, country-orthogonal noise, an unrelated country axis and its removal direction, norm-preserving rotation and random noise. Compare gate clamp on/off. Check actual BF16 norms and degenerate projections. The unrelated country is the first other country in the panel vocabulary.
 4. distributed.jsonl (49). Rank all L0-23 heads by development mean signed donor-minus-source country projection of the final activation difference. Replay top 1,2,4,8,16,32,64 full or country-only changes. Combine country edits with MLP, gate or projected state blocking. Include state sham and random controls. Compare generation and margins at equal k.
 5. neurons.jsonl (24). Rank L23 post-activation MLP channels by mean absolute local gradient times activation change along the two-head gate change on development. Restore or replay selected down-projection contributions at six sizes vs random subsets. Use held-out responses for inference. These are local first-order rankings. No additive attribution is assumed.
+
+## 35. Signed doses, neuron J-lens and sparse gate mediation
+
+Reuse the prepared 9B environment and volume from section 34. Keep the crossed panel and maps, recovery run and mechanism run named in the launcher. Use one process and one GPU model load. Do not start a second copy while the tmux session exists.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+bash -n scripts/runpod/sparse_gate.sh
+tmux new -ds sparse_gate 'bash scripts/runpod/sparse_gate.sh >/root/sparse_gate.log 2>&1'
+```
+
+Follow the launcher through archive creation. Ctrl+C stops tail only.
+
+```bash
+tail -f /root/sparse_gate.log
+```
+
+Check progress in another terminal.
+
+```bash
+d=$(cat /workspace/results/latest-sparse_gate.txt)
+echo "$d"
+cat "$d/status.json"
+tail -5 "$d/progress.log"
+wc -l "$d"/{dose,path}.jsonl
+nvidia-smi
+```
+
+- Atlas runs first. atlas.pt stores cosine readouts for all 12,288 L23 down-projection columns against 512 concepts for pooled, same and future maps. Restricted J-share uses 25 nonnegative matching pursuit steps for each sign separately and 2,048 random directions appended after the neurons. Interpret as a vocabulary-dependent proxy. groups.json stores development gate gradient magnitude, activation and weight controls.
+- dose.jsonl has 4,992 records. The four signed directions are source removal (negative doses amplify), natural donor difference, its country projection and orthogonal noise. Each uses 12 doses and logs Top-128 activation deltas, B/M/H/J contrasts via raw score changes, gate displacement projected onto the unit-dose response and first-token margin. fits.json compares zero-intercept linear, two-slope and cubic models trained on 20 development pairs against held-out panels. The additional small-dose linear fit uses absolute doses up to 0.5. Inspect zero-dose offsets and between-source heterogeneity. Curvature alone cannot establish adaptation.
+- path.jsonl has 2,772 records across 84 reused evaluation pairs. Hold the full residual computation fixed within condition and change only the inputs used to recompute the two output gates. Compare exclude to recompute, replay to no_m and alone to sham. Compare the frozen 128 channels to all channels, four individually matched sets and three random sets. Inspect matching quality before interpreting the contrasts.
+- The launcher verifies row counts and ZIP integrity. Wait for Report ready, then download the printed archive. Check the digest with the following command.
+
+```bash
+d=$(cat /workspace/results/latest-sparse_gate.txt)
+sha256sum "$d-results.zip"
+```
+
+Deferred experiment 5: if sparse mediation replicates, freeze the same channels for cross-task generalization to capital, continent, currency, animal properties and synthetic locker tasks. Apply a behavioral gate per family first.
