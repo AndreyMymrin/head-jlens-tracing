@@ -1322,3 +1322,40 @@ The ZIP contains raw greedy responses, margins, semantic contrasts, source score
 * Reinjection starts from clean B with A edited. Add only the country projection of B(A) minus B(clean), the answer projection, noise or the orthogonal remainder. Compare add_country to block_B and add_country_C to block_B_C. Inject variants omit A entirely. Compare inject_country with clean, inject_noise and inject_country_C. Replaying the remainder also checks the country block.
 * Fresh implicit prompts reuse test entities with new wording and both orders. Require 80% changed-pair joint correctness per order and relation. Within-country and same-answer controls have additional pair gates. Prefer matched city pairs across three relations (paired=true). Cross donors come from a different relation. Always evaluate their country with the source relation. Inspect gate.json for missing strata. Currency aliases can overlap.
 * Each batch includes clean and sender-only generations. Removed is sender minus result margin, delta is result minus clean. B_country and C_answer are changes in donor-minus-source pooled J-lens contrasts. When labels coincide the contrast is zero by construction. Use the source score, KL and answer preservation instead. The margin uses an alternative rival for shared first tokens. Separate target_margin=false and clean failures in analysis. Aggregate by source country, accounting for repeated donors, orders and relations. No direct-edge inference from restoration alone.
+
+## 30. Cooperation, direct residual paths and global country receivers
+
+Use the section 29 environment and the same completed crossed panel. A single Qwen3.5-9B load runs all three analyses for each pair. The runner reuses the behavioural gate and lens maps. No J++ download or generation pass is needed. Stop other GPU jobs before launch.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+tmux new -ds cooperate 'EDIT_BATCH=12 bash scripts/runpod/cooperate.sh >/root/cooperate.log 2>&1'
+tail -f /root/cooperate.log
+~~~
+
+Monitor in another terminal. Each development pair scans 926 partners, with two edited rows per partner. Test uses the frozen shortlist. Shared first tokens are skipped.
+
+~~~bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-cooperate.txt)
+echo "$d"
+cat "$d/status.json"
+tail -5 /root/cooperate.log
+wc -l "$d"/*.jsonl 2>/dev/null
+nvidia-smi --query-gpu=name,memory.used,utilization.gpu --format=csv
+'
+~~~
+
+Wait for Report ready and download the verified archive. The runner creates a new directory each time.
+
+~~~bash
+d=$(cat /workspace/results/latest-cooperate.txt)
+ls -lh "$d-results.zip"
+unzip -tq "$d-results.zip"
+~~~
+
+* Use the original relation-first capital panel (20 development, 40 test before exclusions). A is L20H4, B is L23H8, C is L26 MLP. Inject the A-induced country projection at B's final token. All effects use donor minus source first-token margin. This reused panel supports exploratory mechanism tests only.
+* cooperation.jsonl measures joint minus partner minus country plus control with B fixed clean or injected. D is replaced at all aligned positions. Through layer 20 mixer inclusive use donor D. Later sites use D from the A run. Separate these regimes and treat downstream D as a joint replay. Select five extremes per sign direction by development mean and add nearest-layer same-kind controls.
+* paths.jsonl adds only the projected source write to the receiver norm input and replays its final output in a clean run. Q/K/V and the output gate use the isolated change in one projection with the others held clean. A_B_C replays the isolated B response through C. B_C and B_MLP routes use country injection. A_stop_B clamps final B only. Sham routes check numerical drift. B and C vectors follow city, country, answer order.
+* response files contain group means across 928 sites, three bands and three contrasts plus activation change norms. Design records axis order. For each later site rank the strongest absolute group mean retaining sign, separately by band and country or answer, plus maximum group norm. Freeze both tails and controls on development. restore.jsonl compares clean restoration at all positions and final only on test. L31 is a separate output-stage diagnostic. Compare controls and report uncertainty before attributing cooperation or compensation.
