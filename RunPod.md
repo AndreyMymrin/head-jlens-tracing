@@ -1553,3 +1553,43 @@ sha256sum "$d-results.zip"
 ```
 
 Deferred experiment 5: if sparse mediation replicates, freeze the same channels for cross-task generalization to capital, continent, currency, animal properties and synthetic locker tasks. Apply a behavioral gate per family first.
+
+## 36. Sparse path controls and cross-task transport
+
+Use the prepared 9B environment with the crossed panel and sparse_gate files from sections 34-35. The launcher checks references, runs one GPU process with a single model load and creates a verified results ZIP. Do not launch again while the session is running.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+bash -n scripts/runpod/transport.sh
+tmux new -ds transport 'bash scripts/runpod/transport.sh >/root/transport.log 2>&1'
+```
+
+Follow startup, gate decisions, VJP fitting, transfer, independent and original panels and packaging. Ctrl+C exits tail only.
+
+```bash
+tail -f /root/transport.log
+```
+
+```bash
+watch -n 5 '
+d=$(cat /workspace/results/latest-transport.txt)
+echo "$d"
+cat "$d/status.json"
+tail -4 "$d/progress.log"
+wc -l "$d"/*.jsonl 2>/dev/null
+echo "Expected path 9156, dose 5040. Transfer counts depend on the gate."
+'
+```
+
+- behavior.json stores 96 no-thinking greedy responses. Each family has four development and four test pairs fixed before generation. Require both answers correct on at least 7/8 pairs per family. Both directions of each correct pair are evaluated together. Count the unordered pair once. This is a screened pilot with few independent units. Currency uses ISO codes. Legs uses animal clues, class uses warm/cold labels and locker uses the object as intermediate concept.
+- ranking.jsonl scores 896 heads and 32 MLPs at the final position on development. Choose the largest signed donor-minus-clean intermediate score change with a later layer available. Select the most opposing later component after two-axis removal. Report the sign even if no component opposes. rediscovered.jsonl compares sender removal and clean receiver restoration on test. frozen.jsonl tests the original sender, gate pair and neuron groups on the same passing test pairs. The frozen country groups retain their original labels across tasks.
+- path.jsonl logs two-axis changes at L23H8. For each of exclude, replay and alone, compute top minus content minus other plus zero for the interaction. The 29 country winners and remaining 99 are descriptive subsets. Compare each to the corresponding control subset. Upscale controls to Top-128 and downscale Top-128 to controls before gate recomputation. Report capped rows separately (maximum 8x). Inspect actual norms. Matched groups control one variable at a time.
+- dose.jsonl compares natural, recomputed, Top-128 excluded, whole MLP excluded and Top-128 replayed gates at each of 12 signed source doses. Use recompute minus exclude and replay minus no_m, subtract the zero-dose offsets, and assess curvature separately from overall response.
+- activation.jsonl stores signed activations in groups.json top order. Null alpha denotes two-axis removal. This row provides pooled, same and future unit readout dot products with raw down-projection columns for the source and donor intermediate and answer concepts. Multiply by clean or edited activation for each channel. pooled_delta is the precomputed difference. Join by split, relation and source.
+- Wait for Report ready, then download the ZIP displayed by the launcher.
+
+```bash
+d=$(cat /workspace/results/latest-transport.txt)
+sha256sum "$d-results.zip"
+```
