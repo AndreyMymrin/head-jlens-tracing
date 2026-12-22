@@ -572,3 +572,47 @@ The B country-minus-answer removal difference for continent was 0.027 (-0.019 to
 A shifted B country contrast toward the donor in 180/180 changed, 180/180 cross-relation and 96/96 different-country/same-answer jobs. In the last group the mean was +1.026 and all original answers survived (78 continent and 18 Euro jobs). The answer contrast is identically zero for shared labels. On 88 common sources the B source-country score changed by -0.713 (changed), -0.521 (same answer) and +0.008 (within country). A preserved 178/180 source answers in each changed and cross group. No tested mode generated the target in either group. Jobs reuse entities and orders.
 
 Evidence supports a context-dependent B country contribution with partial C dependence. This does not establish a direct serial edge, a sufficient country code or compensation. Next isolate A-dependent support with matched co-interventions, test C-specific routes against matched MLP clamps, and replicate with independent donors and a full-answer likelihood measure.
+
+## Cooperation, direct residual paths and global receivers (2026-12-22)
+
+Run `cooperate-9b-20261222T172047Z`, code `7cd3559`, Qwen3.5-9B, one A40, peak 18.91 GiB allocated. Use this rerun only. The first attempt stopped on a duplicate record key. Verified local ZIP SHA-256 `732e2ec93b7add67fd4d8896fbfbed83b08571961c3d2e1e9fac72c8664e2da3`. Reused the gated capital panel. Senegal was skipped for a shared first token. Verified 20 dev and 39 test response tensors, 19,222 cooperation records (926 sites on dev, 18 on test), 1,357 path records (23 per pair), 1,716 restorations (44 per test pair). All outcome effects below are first-token donor-minus-source logit margins. No answers were generated. Intervals are descriptive 95% paired bootstrap intervals over 39 test sources, 10,000 draws, seed 2212. Reused countries and multiple comparisons limit inference.
+
+### Cooperation
+
+B = final L23H8. Its country injection replays the projected B change induced by A = L20H4. With B clamped to clean or clean plus this change, measure how replacing D changes the incremental benefit of injection. Through the L20 mixer, D comes from the donor prompt. Later D comes from the A run. These two regimes cannot establish a common ranking of natural partners.
+
+| D | Dev interaction | Test | Control | Test minus control |
+|---|---:|---:|---|---:|
+| L2 MLP | .477 | .242 | L3 MLP | .212 [.145, .282] |
+| L1 MLP | .233 | .183 | L3 MLP | .153 |
+| L6 MLP | .317 | .168 | L7 MLP | .147 [.058, .268] |
+| L5 MLP | .248 | .144 | L4 MLP | -.010 [-.132, .088] |
+| L0 MLP | .170 | .130 | L3 MLP | .100 |
+
+B injection gained .109 alone and .351 with donor L2 MLP. L2 alone with B clean already moved the mean margin from -12.353 to +.873. Adding the country change raised it to +1.224 (positive margins 21 to 22 of 39). This is context dependence under a major upstream edit. L2 precedes A and cannot mediate A's effect. No downstream partner was among the five highest positive dev scores. Negative extremes did not replicate convincingly. Screen the A-responsive regime separately.
+
+### Direct residual routes
+
+Only the receiver sees the extra residual write at its norm input. Replay its final output into a clean run. Results below are raw mean test changes. B country and C = L26 MLP answer are lens contrasts.
+
+| Route | B country | C answer | Margin |
+|---|---:|---:|---:|
+| Unrestricted A | 1.676 | .658 | 2.845 |
+| A with final B reset | .001 | .389 | 2.240 |
+| Isolated A to B | 1.803 | .063 | .130 |
+| V only | 1.783 | .068 | .122 |
+| Q only | .067 | .006 | -.011 |
+| K only | .003 | .000 | -.016 |
+| Gate only | -.011 | -.005 | -.006 |
+| B sham | .008 | .004 | .002 |
+| Isolated A to B to C | .000 | .090 | -.008 |
+| B country to C | .000 | .055 | -.002 |
+| C sham | .000 | -.008 | -.024 |
+
+Full A-to-B minus sham was .128 [.077, .183], V minus sham .120 [.064, .180], full minus V .008 [-.011, .027]. V alone closely reproduces this isolated route. This is not a necessity test or an additive partition. A-to-B-to-C minus C sham was .016 [-.016, .050]. B country to C minus sham was .022 [-.003, .047]. A directly to C minus sham was .059 [.018, .104]. Prior serial non-additivity remains compatible with indirect routes and contextual interactions. No robust isolated three-node effect on the margin was established.
+
+### Global receivers after B country injection alone
+
+Development selected 26 sites plus controls. Negative removal means restoring clean output strengthens the donor margin. L23 MLP removal was -.080 across positions and -.066 at final only. Compared with L24 MLP the differences were -.085 [-.133, -.040] and -.085 [-.128, -.043]. Direct B to L23 MLP replay also opposed the edit (-.090 raw). L26 MLP all-position removal was .008 [-.019, .035]. L24H23 and L24H30 had large opposing pooled country contrasts (-.300, -.188) but modest all-position removals (-.030, -.026). The latter differences vs controls included or touched zero. L23 MLP had a smaller pooled country contrast (-.024). Semantic response magnitude and causal importance diverge.
+
+Only the final prompt token was edited. Earlier positions cannot respond. Differences between final and all-position restoration therefore flag batch or precision sensitivity. Future-only axes at this position are readouts, not observed future transport. No conclusion about a winning lens or a Hydra mechanism follows. Next run paired same-batch sham clamps and bidirectional edits, isolate V by source token and leave-V-out, then separate downstream-only cooperation and L23 MLP / L24 head joint restoration with generated answers.
