@@ -801,3 +801,49 @@ Fractions divide the shift of mean C from natural (restore) or M-reset (replay) 
 - [Anthropic's neuron analysis](https://alignment.anthropic.com/2026/neuron-basis-theory/) combines J-lens output readouts with activation contexts and interventions. [Neuron-basis sparsity](https://arxiv.org/abs/2601.22594) precedes this concentration result. Compare top channels across tasks and gate-specific versus residual effects. Test if they generalize to unrelated disruptions before naming them country neurons.
 - [What Attention Recalls and Recurrence Controls](https://arxiv.org/abs/2609.04434) separates cache channels in hybrid models. Test prefix state and current output gates factorially, with independent same-country and same-answer controls. [Subspace intervention pitfalls](https://arxiv.org/abs/2311.17030) motivate an independent behavioural endpoint and natural activation swaps.
 - [Summing Up the Facts](https://arxiv.org/abs/2402.07321) motivates comparing joint patches with summed individual effects. Evaluate a frozen set on new sources and templates, including matched rankings, before claiming a discovery advantage.
+
+## 2026-12-22 — Signed doses, neuron readouts and the sparse L23 MLP to L24 gate path
+
+Run `sparse_gate-9b-20261222T211748Z`, code eb24e7b, RunPod.md section 35. One load, 22.21 GiB peak allocation, 4,992 dose and 2,772 path records. Archive SHA-256 `7b0c7f37b9e4d4cfd45dceec4f2ed98662890de11b0ffeea085415cd1c40bd4a`. No clean path failures, zero duplicate-clean margin discrepancy. Same sources as mechanism, with the same frozen 128 of 12,288 L23 MLP channels selected by development gate gradient times activation change. Reported panels are the 24 disjoint-panel capitals, 21 continents and 39 original test capitals, in that order. The first two share countries. These are follow-up interventions on reused prompts. C and D retain the definitions above. Intervals are descriptive paired source-row bootstrap percentiles (10,000 draws), with no adjustment for multiple tests or shared donors.
+
+### 1. Signed response of L23H8 and the two receivers
+
+Positive source dose subtracts a multiple of the clean source projection, negative dose amplifies it. Natural dose interpolates or extrapolates along donor minus clean. Country restricts this difference to the country plane. Orthogonal noise matches the source-removal norm. Interventions are at the final prefill token. Only first-token logits were measured in the sweep.
+
+| Panel | Source C at -1 / 0 / +1 / +2 | Even component at 1 (95% interval) | Natural C at +1 / +2 |
+|---|---|---|---|
+| Capitals | 1.080 / .016 / -.683 / -.698 | .183 [.105,.269] | .491 / 3.580 |
+| Continents | .698 / .003 / -.432 / -.496 | .130 [.063,.202] | .560 / 2.854 |
+| Original test | 1.398 / .000 / -1.071 / -1.318 | .163 [.104,.222] | -.090 / 3.614 |
+
+The even component is (C(+a)+C(-a))/2 minus C(0). An affine response predicts zero. At a=.5 the source component was .049 / .033 / .046 versus .000 / .005 / .009 for orthogonal controls. Fit through-origin dose models on the 20 development capital pairs. Linear vs cubic held-out C RMSE was .980 vs .917 / .822 vs .799 / .784 vs .716 for source removal and 2.419 vs 1.494 / 2.030 vs 1.318 / 2.451 vs 1.407 for natural differences. Cubic fits did not consistently improve D. The fitted models use raw deltas, including small offsets at zero.
+
+An additional within-prompt check centered C at dose zero and fit one slope per source using +/- .25 and .5. For absolute doses at least 1, the reduction in squared error relative to predicting no change was 73% / 77% / 81% for source removal and -72% / -56% / -106% for natural differences. This comparison holds out doses only. Strong departures from linearity in the total response need not originate in the sparse path. The path was isolated at one different edit, with no factorial dose-by-path test. Ordinary gating, normalization and extrapolation remain plausible. Adaptive repair is unresolved.
+
+### 2. Neuron atlas
+
+Absolute cosine winner among 512 concepts, counting any of the original 60 countries. The positive orientation restricted J-share uses 25 nonnegative matching pursuit steps. Both orientations are saved in atlas.pt.
+
+| Lens | Country winners, Top 128 | Other channels | Mean restricted J-share, Top / others |
+|---|---:|---:|---:|
+| Pooled | 29 (22.7%) | 6.0% | .01107 / .00850 |
+| Same | 29 (22.7%) | 6.0% | .01108 / .00869 |
+| Future | 27 (21.1%) | 7.7% | .00769 / .00583 |
+
+The pooled winner rate was 14.8% in the activation-change control and 10.9% in the gradient control. Mean positive pooled share was higher in the weight control (.0138) than in Top 128. Absolute cosine ignores activation sign. Vocabulary membership, concept correlations and geographic selection limit specificity. Neither country specialization nor a control-only role for the remaining channels follows.
+
+### 3. Direct sparse path
+
+Remove both country axes at L23H8. Alter only the inputs used to recompute the two output gates at L24H23/H30, leaving other MLP routes intact. Exclude subtracts the selected channel changes from the gate input and compares to recomputed edited gates. Replay adds those changes to the edited gate input with the full MLP change removed. Fractions use the ratio of group means to the corresponding all-channel gate effect.
+
+| Panel | Exclude C | Replay C | Exclude / replay fraction | Replay D (95% interval) |
+|---|---:|---:|---:|---:|
+| Capitals | +1.116 | -1.108 | 86.4% / 85.7% | -.190 [-.258,-.122] |
+| Continents | +.724 | -.722 | 82.9% / 82.6% | -.190 [-.268,-.119] |
+| Original test | +1.528 | -1.502 | 87.7% / 86.2% | -.380 [-.506,-.260] |
+
+Every source had positive exclude and negative replay contrasts in C. Replaying only the gate change on otherwise clean input gave C shifts of -1.105 / -.730 / -1.492. No path condition generated a donor answer. Top replay retained 24/24, 21/21 and 38/39 source answers. The last panel includes a Kuala Lumpur to Brunei error. The effect measures internal opposition and partial margin buffering.
+
+Development output weight norms matched closely (.72777 vs .72778). Mean absolute activation change (.309 vs .171) and gradient magnitude (.189 vs .137) remained imbalanced after nearest matching without replacement. Mean capital input displacement was 4.68 for Top 128 vs 1.94 for change and .69 for gradient controls. Strong concentration at natural scale is supported. Superiority at equal displacement remains untested.
+
+Next cross signed doses with gate exclusion, recompute and replay. Normalize control displacement per source and log both raw and scaled effects. Freeze the 29 country winners and the remaining 99 for a matched subset comparison. Then carry the frozen 128 to fresh currency, animal and locker prompts after per-family behavioral gates. Use full-answer log likelihood alongside generation.
