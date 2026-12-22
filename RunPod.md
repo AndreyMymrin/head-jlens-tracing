@@ -1397,3 +1397,39 @@ unzip -tq "$d-results.zip"
 3. opposition.jsonl restores L23 MLP, L24H23 and L24H30 individually and jointly with controls. Responses are changes along normalized source and donor country and answer axes. Negative removal indicates opposition. Reverse swap starts from the donor with reversed endpoints. Country replays A-induced projected change. Swap exchanges coefficients, remove subtracts the two-axis projection. Full replaces final B from the donor.
 4. partners.jsonl screens sites strictly downstream of A excluding B, using A-induced replay only. B is clamped clean or country-injected. Freeze both tails on dev, test individuals, pairs and groups of five plus nearest controls. Check actual group membership because controls can coincide. Earlier-than-B partners are evaluated conditional on the B clamp.
 5. Fixed evaluation batches of 18 include controls. audit.jsonl checks native and BF16 reconstruction against FP32 attention arithmetic on captured projections, and token summation. The model stays BF16. Check sham scales before interpreting small effects. generation.jsonl records greedy answers for 16 main conditions per pair. Filter clean failures. The 20 dev and 39 eligible test sources reuse previous capital questions. This is exploratory.
+
+## 32. Semantic specificity, dose response and causal blocking
+
+Use the section 31 environment and the same completed crossed panel. A single Qwen3.5-9B load runs all three analyses. The runner defaults to the original panel and accepts PANEL as a directory override. No new lens fit is needed.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+tmux new -ds specificity 'bash scripts/runpod/specificity.sh >/root/specificity.log 2>&1'
+tail -f /root/specificity.log
+~~~
+
+Monitor in another terminal. Capital jobs run slower because they include generation and blocking. The other relations only update specificity.jsonl.
+
+~~~bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-specificity.txt)
+echo "$d"
+cat "$d/status.json"
+tail -5 /root/specificity.log
+wc -l "$d"/*.jsonl 2>/dev/null
+nvidia-smi --query-gpu=name,memory.used,utilization.gpu --format=csv
+'
+~~~
+
+Wait for Report ready and download the ZIP. A new launch creates a new directory.
+
+~~~bash
+d=$(cat /workspace/results/latest-specificity.txt)
+ls -lh "$d-results.zip"
+unzip -tq "$d-results.zip"
+~~~
+
+* Specificity uses 72 dev and 158 test relation-first jobs from the previous behavioural gate. Keep one eligible source per country, relation and condition. Include same-answer currency and continent pairs where available. Rows contain all 512 unit-axis scores for unit activation changes and the original change norm. Inspect city, country, capital, currency and continent pairs, broad related terms and 32 random distractors using design.json. Missing facts are omitted. For identical answers use the source score because the contrast is zero by construction. Compare unrestricted L20H4, isolated full and V-only L23H8 replay, sham and token contributions. Token indices refer to source ids. Do not rank near-zero changes without a norm filter.
+* Dose and blocking use the 59 capital pairs with distinct first tokens. Dose replays the A-induced final L23H8 country projection at ten signed strengths plus five norm-matched noise doses. Record greedy answers and source/donor country and answer score changes at eight sites. Use design.json for ordering and report clean failures.
+* Blocking edits final L23H8 with country, coefficient swap, country removal, zero, noise or sham. Restore L24H23, L24H30, their pair, L23 MLP, all three and control groups. Compare full, country, answer, country-orthogonal remainder, sham and five country-norm random projections per group. Paired is the frozen edited group margin minus the restored margin. Removed uses the unclamped edit baseline. Joint clamps can interrupt serial effects. Negative values indicate opposition. Blocking uses first-token margins only. Fixed comparison batches use 18 rows. Expect 885 dose and 24,780 blocking records. Average seeds within prompt and account for repeated countries. This panel is exploratory.
