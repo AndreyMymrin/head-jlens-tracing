@@ -744,3 +744,60 @@ Output gate only / without gate margin shifts were -.107 / +.012 for new contine
 After B country removal, restoring the full L23 MLP flipped mean L24H23/H30 contrasts from -.696/-.653 to +.834/+.841 on new capitals. Restoring its country projection alone gave -.690/-.640, versus +.806/+.831 for its orthogonal remainder. Full restoration flipped both means on new continents and prior capitals too. The full MLP margin removal on new capitals was -.109 [-.287,.057]. The serial and gate interventions are separate. A joint MLP-by-output-gate clamp is needed to test that specific path.
 
 Country-minus-random removal at alpha 1 / 3 was +.001 / -.013 on new capitals, -.002 / -.016 on new continents and -.017 / -.056 on prior capitals. New-capital alpha 3 interval [-.054,.039] includes zero. Zero ablation gave -.163 [-.259,-.076] on new capitals. Strong disruptions replicate more clearly than graded natural edits. Next test joint gate mediation, equal-norm answer and semantic controls, and independent donor permutations. Preserve the gate alias rules during scoring.
+
+## 2026-12-22 — Mechanism, five interventions on Qwen3.5-9B
+
+Run `mechanism-9b-20261222T205034Z`, code 5bb885a, RunPod.md section 34. One load, peak allocation 23.12 GiB. The verified archive contains 9,912 rows including 84 audits. All batch baselines passed. Development ranking used 20 capital pairs. The panels below reuse recovery sources, so "new" means disjoint from the original crossed panel, with no fresh confirmatory sample since recovery. Capitals and continents overlap by country. Intervals are descriptive 95% paired source-row percentile bootstraps (10,000 draws), without multiplicity adjustment or donor clustering.
+
+B = L23H8, M = L23 MLP, receivers = L24H23 and L24H30. All edits affect the last prefill position. C is the mean across receivers of the change in donor minus source country score, using unit pooled J directions. D is the change in donor minus source first-answer-token logit margin. Negative values oppose the donor. Exact generated answers are a separate endpoint.
+
+### 1. Does the MLP transmit its response through the two output gates?
+
+Remove the projection of B onto both country axes. Compare the resulting response with interventions on M and the two pre-SiLU output gates. The path intervention subtracts the M change only at the input to the gate computation before RMSNorm.
+
+| Panel | C natural | Reset M | Reset gates | Reset both | Reset M and reinject edited gates | Exclude M change from gates | M change to gates alone on clean |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| New capitals (24) | -.678 | +.840 | +.059 | +.334 | -.361 | +.615 | -1.281 |
+| New continents (21) | -.426 | +.637 | +.068 | +.295 | -.172 | +.453 | -.889 |
+| Prior capitals (39) | -1.087 | +.949 | +.031 | +.396 | -.642 | +.656 | -1.726 |
+
+Natural minus path-excluded C was negative for 24/24, 21/21 and 39/39 sources. The corresponding D differences were -.214 [-.302,-.135], -.253 [-.351,-.161] and -.429 [-.569,-.293]. Natural D was +.292, +.396 and +.386. No donor answers occurred in this experiment. On new capitals the natural source and donor country scores rose by .784 and .106, respectively. Their answer scores also rose by .511 and .024. The pathway partially offsets donor preference. Other M outputs and gate inputs matter, as shown by incomplete reinjection and the stronger isolated gate effect. Gate recomputation introduces small numerical shifts (capital sham D -.018). The sham-adjusted natural minus gate-reset D was -.117 on new capitals.
+
+### 2. Local prefix-state readout
+
+For each state edit subtract the clean-B response with the same edit from the B-removal response. Native C was -.675 / -.428 / -1.098. Removing the two local country gradients gave -.591 / -.356 / -.992. Empty state yielded +.672 / +.642 / +.226. Keeping only the country projection yielded +.254 / +.358 / -.238. Country removal weakened opposition relative to three random controls by .084 / .070 / .106, and relative to answer removal by .034 [.012,.063] / .023 [.009,.039] / .049 [.034,.067]. The analogous D contrast against answer removal was +.026 / -.068 / .000. These local gradients were constructed for the tested semantic score, so score selectivity is partly built in. Local replay does not edit the live decoding state. Max relative prefix reconstruction error was 1.55e-7 or less, max relative head error .713% or less, max absolute finite-difference discrepancy .00229 or less.
+
+### 3. Equal-norm B edits
+
+Mean C difference with gates free minus clean-clamped, relative to a random edit of equal norm, was -.769 / -.459 / -1.083 for source-axis removal, -.552 / -.429 / -.780 for a rescaled coefficient swap and +.090 / -.096 / +.081 for donor addition. Source removal gave corresponding D effects of -.107 / -.176 / -.250. Largest actual vs requested norm discrepancy was .0105 or less. No donor switches. Direction matters. These probes change the projection onto the source axis by different amounts. A fixed response gain could generate this asymmetry. The unrelated country control used a single deterministic alternative per pair.
+
+### 4. Distributed final-position patches
+
+The leading four of 704 eligible heads were L23H8, L20H4, L23H9 and L18H25. Selection used the development signed country projection. Full replaces each selected final head with its donor value. Country transfers only the projection of its donor difference.
+
+| Panel | Full D at k = 1 / 4 / 16 / 64 | Country D at k = 16 | Full donor hits at 16 | Country donor hits at 16 |
+|---|---|---:|---:|---:|
+| New capitals | 2.95 / 6.48 / 7.99 / 8.35 | 3.89 | 2/24 | 0/24 |
+| New continents | 2.65 / 5.07 / 7.34 / 7.67 | 3.89 | 1/21 | 0/21 |
+| Prior capitals | 2.67 / 8.01 / 10.09 / 10.74 | 4.01 | 4/39 | 0/39 |
+
+At k=16 resetting M changed country D to 3.98 / 4.14 / 4.01, resetting gates to 3.79 / 3.95 / 3.87. The single-sender gate result does not generalize uniformly to group interventions. Saturation within this ranking provides no pruning guarantee. Earlier all-position swaps used a different intervention.
+
+### 5. L23 MLP channels
+
+Rank the 12,288 channels on development by absolute activation change times local gradient along the observed two-gate displacement. Under B removal, restore selected contributions to clean values or replay only those changes on top of clean M. The J-lens measures the receiver response. Channel selection used a gate gradient.
+
+| Panel | Restore 128 C | Random restore C | Replay 128 C | Random replay C | Restore / replay fraction |
+|---|---:|---:|---:|---:|---:|
+| New capitals | +.639 | -.682 | -.449 | +.843 | 86.8% / 84.9% |
+| New continents | +.470 | -.422 | -.229 | +.635 | 84.3% / 81.5% |
+| Prior capitals | +.694 | -1.075 | -.781 | +.935 | 87.5% / 85.0% |
+
+Fractions divide the shift of mean C from natural (restore) or M-reset (replay) by the corresponding full shift between those endpoints. Top 32 restored 56% / 49% / 57%. Top 128 restore minus random D was +.141 [.026,.266] / +.176 [.098,.253] / +.327 [.200,.464]. Replay minus random D was -.154 / -.235 / -.353. One random permutation per source controls count only. This is concentration of a conditional effect. Directly test the selected channels through the gate edge and compare activation-, norm- and gradient-matched alternatives before attributing the entire serial path to them.
+
+### Literature and discriminating tests
+
+- [Hydra](https://arxiv.org/abs/2307.15771) and [Explorations of Self-Repair](https://proceedings.mlr.press/v235/rushing24a.html) establish downstream compensation and heterogeneous contributions. [Every Ablation Is a Dose](https://arxiv.org/abs/2610.02173) supplies the strongest alternative here. Fit a signed fixed-gain model on natural source/donor contrasts, predict held-out doses and test context interactions at matched projected dose. Nonlinearity alone could reflect RMSNorm or SiLU.
+- [Anthropic's neuron analysis](https://alignment.anthropic.com/2026/neuron-basis-theory/) combines J-lens output readouts with activation contexts and interventions. [Neuron-basis sparsity](https://arxiv.org/abs/2601.22594) precedes this concentration result. Compare top channels across tasks and gate-specific versus residual effects. Test if they generalize to unrelated disruptions before naming them country neurons.
+- [What Attention Recalls and Recurrence Controls](https://arxiv.org/abs/2609.04434) separates cache channels in hybrid models. Test prefix state and current output gates factorially, with independent same-country and same-answer controls. [Subspace intervention pitfalls](https://arxiv.org/abs/2311.17030) motivate an independent behavioural endpoint and natural activation swaps.
+- [Summing Up the Facts](https://arxiv.org/abs/2402.07321) motivates comparing joint patches with summed individual effects. Evaluate a frozen set on new sources and templates, including matched rankings, before claiming a discovery advantage.
