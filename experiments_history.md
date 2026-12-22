@@ -701,3 +701,46 @@ Clamp final receiver activations after the sender edit. Paired removal equals th
 After country removal the two-head country reset exceeded answer reset in opposition by .066 [.027,.106] and the control pair by .098 [.045,.152]. Answer axes were not norm matched. L23 MLP behaved differently (full -.367, country +.054, remainder -.396). The MLP and the pair together removed -.178 under full restoration. Group clamps are non-additive. The country span contributes under substantial disruption, but is neither sufficient to explain the entire effect nor clearly stronger than noise under the natural projected change. Blocking measures margins only. These interventions do not establish adaptive self-repair or a generated-answer rescue.
 
 Next replicate on disjoint countries with blinded donor identification, norm-matched answer and unrelated semantic subspaces, multi-dose blocking, and full-answer likelihood and generation. Separate isolated V replay from unrestricted sender edits.
+
+## Recovery mechanisms and new geography panel (2026-12-22)
+
+Run `recovery-9b-20261222T195752Z`, code `ac47b25`, single A40 load, peak allocation 21.93 GiB. SHA-256 of verified results ZIP `2cb4ee34a6c76f61e0256e2d50bc0345a48aa2dc818a0b95d7db67e752d6def3`. 5,208 trace, 5,040 serial and 12,096 dose records match 84 pairs (62/60/144 rows each). New countries and cities are disjoint from the crossed panel. Some countries appeared in earlier project pilots. No cross-model replication. Intervals below are descriptive 95% paired bootstrap intervals over source jobs (10,000 resamples, NumPy seed 2212). Ordered pairs reuse entities. Secondary analyses have no multiplicity correction.
+
+### Frozen test first
+
+Changed-answer pair gates passed for capitals (552/552) and continents (330/372). Sydney yielded Australia for continent. Intervention sample sizes are 24 new capital pairs, 21 new continent pairs with 11 distinct donor prompts and 39 prior capital pairs. The two new tasks share countries. Only new capitals are primary.
+
+After removing the two-country projection from final L23H8, restore the response of final L24H23 and H30 along their country axes. Removal equals natural edited margin minus restored margin. Primary contrast subtracts mean removal for five matched random directions within each source. Negative means country restoration increases donor preference more than random restoration.
+
+| Panel | Country removal metric | Random | Difference (95% interval) | Country minus random shift in full-answer log likelihood ratio |
+|---|---:|---:|---:|---:|
+| New capitals | -.065 | .000 | -.065 [-.110,-.022] | +.062 [.017,.109] |
+| New continents | -.065 | .006 | -.071 [-.117,-.025] | +.072 [.025,.119] |
+| Prior capitals | -.104 | .008 | -.113 [-.165,-.064] | +.105 [.053,.159] |
+
+On new capitals 16 differences were negative, 2 zero and 6 positive. Country vs control heads was -.073 [-.125,-.018], but country vs answer was -.013 [-.044,.021]. This supports opposition relative to random directions. Unique country specificity relative to the answer remains unresolved. The log ratio uses summed canonical token log probabilities, donor minus source, without EOS.
+
+The gate accepted Washington, D.C. while the generation scorer flagged this alias for all 144 US-source rows. All were unchanged correct responses under the gate convention. Excluding both US-source and Washington-target pairs gives -.066 [-.114,-.021]. No donor answer was generated. The only other source errors were 46 Brunei outputs for the old Malaysia prompt. Treat repeated conditions as dependent.
+
+### DeltaNet source tracing
+
+Compare country removal with clean under the same prefix state. Replay both reconstructed head outputs in an otherwise clean run. Median native reconstruction distance was zero and maximum 0.0162 or less on the standard full reconstruction across panels. The following means use new capitals. Country contrasts are donor minus source.
+
+| Isolated condition | L24H23 | L24H30 | Margin shift |
+|---|---:|---:|---:|
+| Native state, full | -.696 | -.653 | -.089 |
+| Output gate only | -.741 | -.760 | -.109 |
+| All except output gate | +.046 | +.081 | +.013 |
+| Current V only | +.220 | +.245 | +.023 |
+| Empty prefix state | +.784 | +.580 | +.148 |
+| Donor prefix state | +1.655 | +1.205 | +1.023 |
+| Skip city state updates | -.411 | -.449 | -.031 |
+| Skip chat suffix updates | -.712 | -.574 | -.068 |
+
+Output gate only / without gate margin shifts were -.107 / +.012 for new continents and -.178 / +.014 for prior capitals. The output gate modulates a history-dependent readout. Swapping the whole prefix also changes unrelated features. Skipping updates preserves convolutional context. Under the separate B-removal bypass test, replacing the final input to L23 shifted the new-capital margin by +2.339 and replacing the other 15 L23 heads by +.474. These broad edits affect multiple paths.
+
+### L23 MLP mediation and doses
+
+After B country removal, restoring the full L23 MLP flipped mean L24H23/H30 contrasts from -.696/-.653 to +.834/+.841 on new capitals. Restoring its country projection alone gave -.690/-.640, versus +.806/+.831 for its orthogonal remainder. Full restoration flipped both means on new continents and prior capitals too. The full MLP margin removal on new capitals was -.109 [-.287,.057]. The serial and gate interventions are separate. A joint MLP-by-output-gate clamp is needed to test that specific path.
+
+Country-minus-random removal at alpha 1 / 3 was +.001 / -.013 on new capitals, -.002 / -.016 on new continents and -.017 / -.056 on prior capitals. New-capital alpha 3 interval [-.054,.039] includes zero. Zero ablation gave -.163 [-.259,-.076] on new capitals. Strong disruptions replicate more clearly than graded natural edits. Next test joint gate mediation, equal-norm answer and semantic controls, and independent donor permutations. Preserve the gate alias rules during scoring.
