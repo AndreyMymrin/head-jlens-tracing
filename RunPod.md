@@ -1276,3 +1276,49 @@ The results ZIP contains JSON, JSONL, CSV, logs and downstream tensors. The atla
 6. Freeze receivers on development only. Screen pooled country and answer changes over sites and groups, separately per sender/edit. Use 2,048 source sign flips, a two-sided maximum statistic, 75% sign consistency and upper 5% magnitude. Multiplicity control is within each sender/edit only. Shared donors and distributional assumptions make these exploratory. If no site passes, flag the strongest diagnostic as exploratory with null p. On test, restore full, country, answer, orthogonal remainder, matched random direction, matched site and groups when available. Model selection never uses test responses. Removed effect equals patched minus restored margin. This measures dependence, not direct edges.
 
 For stages 3-4 the primary behavioral outcome is the generated answer. In JSONL, response vectors give donor-minus-source changes then source changes for entity, country and target answer at L23H8, L26 MLP and L31 MLP. When answers or first tokens coincide, the margin uses the saved alternative rival. Use KL and answer preservation in these cases. Filter or report clean_ok failures separately. Restoration uses first-token margins only. Retain the raw data for paired analysis.
+
+## 29. Serial mediation, semantic reinjection and cross-relation validation
+
+Reuse the environment from section 28, the cached Qwen3.5-9B checkpoint, manifest, corpus and the completed crossed run below. The model loads once. No new lens fit or J++ download is required. If the original directory is missing, extract its atlas ZIP into the panel directory first. The compact ZIP lacks crossed_maps.pt.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+export PANEL=/workspace/results/crossed-run-9b-20261222T151343Z
+ls -lh "$PANEL/crossed_maps.pt"
+tmux new -ds serial 'EDIT_BATCH=8 bash scripts/runpod/serial.sh >/root/serial.log 2>&1'
+tail -f /root/serial.log
+~~~
+
+Monitor from another terminal. Ctrl+C exits the monitor only.
+
+~~~bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-serial.txt)
+echo "$d"
+cat "$d/status.json"
+tail -5 /root/serial.log
+wc -l "$d"/*.jsonl 2>/dev/null
+nvidia-smi --query-gpu=name,memory.used,utilization.gpu --format=csv
+'
+~~~
+
+The log reports jobs, while wc counts interventions. Expect 40 serial jobs (360 records), 40 reinjection jobs (400 records), a fresh behavioural gate, then 16 variants per eligible relation job. Wait for Report ready. Verify or repackage without the GPU using
+
+~~~bash
+cd /root/head-jlens-tracing
+d=$(cat /workspace/results/latest-serial.txt)
+cat "$d/counts.json"
+.venv/bin/python scripts/runpod/report_serial.py "$d"
+ls -lh "$d-results.zip"
+~~~
+
+The ZIP contains raw greedy responses, margins, semantic contrasts, source scores, gate, lens fingerprint, summary.csv and logs. A new launch creates a new run. Keep the parent atlas for replication.
+
+### Frozen protocol
+
+* A is L20H4, B is L23H8, C is L26 MLP. Replace A across aligned positions. Intervene at B and C only at the last prompt token during prefill. Reuse 40 previous capital test pairs for stages 1 and 2. These are follow-ups on known examples.
+* Serial mediation compares A alone against clean B, its country or answer projection, country-norm noise, L23H0 and C clamps. Compare block_country removal with block_country_C minus block_C to measure how much attenuation survives the C clamp. Use the same contrast for full B. This tests functional dependence including indirect paths.
+* Reinjection starts from clean B with A edited. Add only the country projection of B(A) minus B(clean), the answer projection, noise or the orthogonal remainder. Compare add_country to block_B and add_country_C to block_B_C. Inject variants omit A entirely. Compare inject_country with clean, inject_noise and inject_country_C. Replaying the remainder also checks the country block.
+* Fresh implicit prompts reuse test entities with new wording and both orders. Require 80% changed-pair joint correctness per order and relation. Within-country and same-answer controls have additional pair gates. Prefer matched city pairs across three relations (paired=true). Cross donors come from a different relation. Always evaluate their country with the source relation. Inspect gate.json for missing strata. Currency aliases can overlap.
+* Each batch includes clean and sender-only generations. Removed is sender minus result margin, delta is result minus clean. B_country and C_answer are changes in donor-minus-source pooled J-lens contrasts. When labels coincide the contrast is zero by construction. Use the source score, KL and answer preservation instead. The margin uses an alternative rival for shared first tokens. Separate target_margin=false and clean failures in analysis. Aggregate by source country, accounting for repeated donors, orders and relations. No direct-edge inference from restoration alone.
