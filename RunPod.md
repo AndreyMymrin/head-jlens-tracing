@@ -1473,3 +1473,43 @@ unzip -tq "$d-results.zip"
 **Serial.** After removal, zero or natural country edit restore L23 MLP fully or in country, answer, orthogonal and random directions. Compare natural vs restored scores at MLP and both heads. L22 MLP is an upstream negative control. Multiple clamps need not add.
 
 **Dose.** Ten signed strengths plus removal and zero. Compare natural, joint full, country, answer, remainder, sham, five randoms and control heads. Negative removal means opposition. Use sham minus restored when matching joint clamps. Scores are pre-blocking changes. Sum teacher-forced token log probabilities for canonical answers with edits fixed at the last prompt position. No EOS term. Check clean generations and use paired estimates. Each evaluated pair produces 62 trace, 60 serial and 144 dose records. Logs report jobs rather than records.
+
+## 34. Gate mediation, state lens, conflict, distributed intervention and neurons
+
+Use the section 33 environment and unchanged cached Qwen3.5-9B checkpoint. Keep the original crossed panel and /workspace/results/recovery-9b-20261222T195752Z (including design, protocol, status and independent JSON files). One model load. Use one free A40. No resident worker.
+
+~~~bash
+cd /root/head-jlens-tracing
+git -c http.version=HTTP/1.1 pull --ff-only
+tmux new -ds mechanism 'bash scripts/runpod/mechanism.sh >/root/mechanism.log 2>&1'
+tail -f /root/mechanism.log
+~~~
+
+Monitor in a second terminal. Development writes selection.json after ranking. Expect 20 development jobs, 39 valid prior test pairs out of 40, a four-text VJP refit and 45 previously gated replication jobs (24 capital and 21 continent). Do not pool panels. These are exploratory follow-ups using known examples.
+
+~~~bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-mechanism.txt)
+echo "$d"
+cat "$d/status.json"
+tail -5 /root/mechanism.log
+wc -l "$d"/*.jsonl 2>/dev/null
+nvidia-smi --query-gpu=name,memory.used,utilization.gpu --format=csv
+'
+~~~
+
+Wait for Report ready after count and ZIP integrity checks. Each launch creates a new directory.
+
+~~~bash
+d=$(cat /workspace/results/latest-mechanism.txt)
+ls -lh "$d-results.zip"
+unzip -tq "$d-results.zip"
+~~~
+
+The main five journals record greedy answers and first-token donor margin shifts relative to same-batch clean rows. Filter clean failures. Scores follow design.json site and axis order. All interventions edit the final prompt token during prefill. The dose anchor is two-axis country removal from L23H8. Gate clamps affect L24H23/H30 only.
+
+1. mediation.jsonl (10 per pair). Compare natural, MLP clamp, gate clamp, both, gate reinjection during MLP clamp, remainder restoration and isolated MLP-to-gate effects. The isolated path adds or subtracts the MLP residual difference before L24 input RMSNorm feeding the output gate projection.
+2. state.jsonl (16). Differentiate the final local FP32 DeltaNet step through gated RMSNorm against normalized pooled head axes. Freeze this Jacobian at the removal condition. Replay final receiver outputs under modified prefix states in clean and removal contexts. This does not change the live decode cache. Compare source/donor country subspace deletion with retained subspace, empty state, matched answer and random controls. audit.jsonl (one) records source directional finite differences, prefix projections onto the fixed gradients, native reconstruction errors and neuron scores. Check errors before interpreting large edits.
+3. conflict.jsonl (18). Match clean B source removal norm for donor addition, coefficient swap direction, country-orthogonal noise, an unrelated country axis and its removal direction, norm-preserving rotation and random noise. Compare gate clamp on/off. Check actual BF16 norms and degenerate projections. The unrelated country is the first other country in the panel vocabulary.
+4. distributed.jsonl (49). Rank all L0-23 heads by development mean signed donor-minus-source country projection of the final activation difference. Replay top 1,2,4,8,16,32,64 full or country-only changes. Combine country edits with MLP, gate or projected state blocking. Include state sham and random controls. Compare generation and margins at equal k.
+5. neurons.jsonl (24). Rank L23 post-activation MLP channels by mean absolute local gradient times activation change along the two-head gate change on development. Restore or replay selected down-projection contributions at six sizes vs random subsets. Use held-out responses for inference. These are local first-order rankings. No additive attribution is assumed.
