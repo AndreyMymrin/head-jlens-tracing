@@ -847,3 +847,58 @@ Every source had positive exclude and negative replay contrasts in C. Replaying 
 Development output weight norms matched closely (.72777 vs .72778). Mean absolute activation change (.309 vs .171) and gradient magnitude (.189 vs .137) remained imbalanced after nearest matching without replacement. Mean capital input displacement was 4.68 for Top 128 vs 1.94 for change and .69 for gradient controls. Strong concentration at natural scale is supported. Superiority at equal displacement remains untested.
 
 Next cross signed doses with gate exclusion, recompute and replay. Normalize control displacement per source and log both raw and scaled effects. Freeze the 29 country winners and the remaining 99 for a matched subset comparison. Then carry the frozen 128 to fresh currency, animal and locker prompts after per-family behavioral gates. Use full-answer log likelihood alongside generation.
+
+## 2026-12-22 — Sparse gate controls, signed path response and cross-task transport
+
+Run `transport-9b-20261222T214234Z`, code 6a69bdf, RunPod.md section 36. One load, 22.02 GiB peak allocation. Verified archive SHA-256 `b257e827e1e85d57a6b58739dd35ced1308c393cab10d3d9e5170c19e2e95cf8`. Counts were 9,156 path, 5,040 dose, 1,130 activation, 798 frozen, 38 rediscovered and five rankings. No donor hits in path, dose or frozen. Duplicate clean margin discrepancies were zero on path. Directional shifts in first-token margins do not establish answer recovery.
+
+C denotes the mean change in donor minus source intermediate J-score at L24H23/H30. D denotes the change in donor minus source first-answer-token logit margin. For experiments 1-3 and 5, panel order is 24 capitals / 21 continents / 39 original capitals. These panels reuse earlier data and the first two share countries. Intervals below are exploratory paired source-row bootstrap percentiles (10,000 draws), without multiplicity or shared-donor correction. Replay differences compare against zero replay with the full MLP change excluded from the two gates. Exclusion differences compare against zero exclusion.
+
+### 1. Subsets of the frozen 128
+
+Under two-axis removal in L23H8, the groups are defined by the largest absolute pooled cosine among 512 concepts. A country winner may be unrelated to the prompt country. The 99 remaining neurons need not be control neurons.
+
+| Panel | Replay C, 29 winners | Other 99 | All 128 | Interaction (95% interval) | Exclude C, 29 / 99 |
+|---|---:|---:|---:|---:|---:|
+| Capitals | -.360 | -.746 | -1.108 | -.002 [-.010,.006] | +.362 / +.753 |
+| Continents | -.181 | -.544 | -.722 | +.002 [-.008,.013] | +.179 / +.547 |
+| Original | -.668 | -.812 | -1.502 | -.022 [-.033,-.011] | +.701 / +.845 |
+
+Interaction is joint minus the two baseline-subtracted subset shifts. Mean semantic effects were close to additive at these doses. D interactions varied in sign (-.078 / .000 / +.055). The 29 winners accounted for 33% / 25% / 44% of the mean joint C shift with 23% of channels. Counts and natural contribution norms differ, so the larger total from 99 channels does not establish a functional division.
+
+### 2. Equal input displacement
+
+All 84 activation-change control vectors could be scaled to the corresponding Top-128 input displacement without exceeding 8x. C for these controls was -.004 / -.037 / -.115 versus -1.108 / -.722 / -1.502 for Top-128. Top minus control D was -.201 [-.276,-.128] / -.193 [-.262,-.125] / -.345 [-.471,-.223]. Scaling Top-128 down to the native change control gave C differences of -.446 / -.268 / -.600 relative to that control. Relative to gradient controls at their native norms the downscaled differences were -.098 / -.092 / -.185. Only 7/24, 12/21 and 7/39 gradient controls reached Top-128 magnitude without capping. Match is at the gate branch input before RMSNorm. This supports a directional contribution beyond displacement size for the tested controls.
+
+### 3. Dose applied to the source axis only
+
+Subtract each condition's zero-dose shift before contrasting conditions. Negative alpha amplifies the source. The isolated path effect is recompute minus Top-128 exclusion. Replay is Top-128 replay minus full MLP exclusion.
+
+| Panel | Natural C at +1 / +2 | Path C at +1 / +2 | Replay C at +1 / +2 | Natural D at +1 | Path D at +1 |
+|---|---:|---:|---:|---:|---:|
+| Capitals | -.699 / -.713 | -1.104 / -1.658 | -1.098 / -1.634 | +.208 | -.203 |
+| Continents | -.436 / -.501 | -.680 / -1.050 | -.669 / -1.024 | +.253 | -.146 |
+| Original | -1.071 / -1.318 | -1.487 / -2.312 | -1.460 / -2.254 | +.324 | -.340 |
+
+The isolated effect continues to grow where the total response flattens. At +1 the C shift with the full MLP change removed from gates was +.568 / +.380 / +.628. The even component of the isolated path at unit dose was .094 [.059,.134] / .066 [.038,.097] / .028 [-.016,.071]. The data support opposing contributions and modest curvature. Static nonlinear gates could produce both. Adaptive error detection remains open.
+
+### 4. Cross-task pilot
+
+Preassigned pairs, eight per family, screened on both splits jointly before tracing. Only fully correct pairs enter analysis. Each pair contributes two directions, averaged together. The same city panel serves multiple relations. Frozen C and D are Top-128 replay minus zero replay. Discovery ranked all 928 final-position components on development. Senders must have a later layer. Receiver C is the selected receiver's intermediate response to sender removal. The last column is sender-only D minus D after restoring the receiver. This is a different intervention from frozen replay.
+
+| Family | Gate | Test pairs | Frozen C / D | Selected sender to receiver | Receiver C | D difference |
+|---|---:|---:|---:|---|---:|---:|
+| Capital | 8/8 | 4 | -1.137 / -.102 | L24H30 to L29H23 | -.483 | +.039 |
+| Language | 7/8 | 3 | -1.100 / -.208 | L24H30 to L29H23 | -.681 | +.115 |
+| Legs | 8/8 | 4 | -.001 / +.016 | L30H20 to L31H12 | -.058 | +.031 |
+| Class | 8/8 | 4 | .000 / -.031 | L29H9 to L30H25 | -.029 | -.016 |
+| Locker | 8/8 | 4 | .000 / .000 | L23H0 to L28H12 | -.065 | -.008 |
+| Currency | 0/8 | 0 | skipped | skipped | | |
+
+On capitals and languages all seven pair means showed negative frozen and receiver C. L29H23 restoration reduced donor margin on all three language pairs but only two capital pairs (two ties). Thus the semantic sign alone does not establish downstream compensation. Both searches share source cities and dev geography. No rediscovered intervention changed the generated baseline answer. L31H12 is a terminal candidate. The original L23H8 intermediate contrast shifts averaged +4.08, +4.87, +1.03, +.15 and -.29 in table order. Frozen Top-128 gate input displacement norms were 5.40, 5.14, .11, .04 and .06. Tiny nongeographic effects do not rule out downstream reuse under comparable input. Currency had five correct responses out of 16 with many country codes. Guangzhou elicited Cantonese rather than the national language.
+
+### 5. Activation-aware readouts
+
+For each channel, multiply the signed change in its activation by the dot product of its down-projection column and a unit post-MLP concept direction. Max disagreement with stored pooled contributions was below 3e-8. Summed donor-minus-source changes after two-axis removal were -.030 / -.095 / +.081 (pooled), -.024 / -.081 / +.079 (same), -.041 / -.109 / +.061 (future). Pooled shifts were +.093 and +.112 on fresh capital and language prompts. The direct readout lacks the consistent sign of the receiver replay effect. These scores live at different sites and cannot be interpreted as a common causal scale.
+
+Next freeze L24H30 and L29H23 on fresh cities with disjoint countries. Combine upstream Top-128 replay with downstream restoration and separate individual gates. Include matched heads and full-answer likelihood. For nongeographic tasks start from the newly selected senders and match upstream perturbation strength before testing reuse. A separate currency pilot should explicitly distinguish ISO 4217 from ISO 3166.
