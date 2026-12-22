@@ -1433,3 +1433,43 @@ unzip -tq "$d-results.zip"
 * Specificity uses 72 dev and 158 test relation-first jobs from the previous behavioural gate. Keep one eligible source per country, relation and condition. Include same-answer currency and continent pairs where available. Rows contain all 512 unit-axis scores for unit activation changes and the original change norm. Inspect city, country, capital, currency and continent pairs, broad related terms and 32 random distractors using design.json. Missing facts are omitted. For identical answers use the source score because the contrast is zero by construction. Compare unrestricted L20H4, isolated full and V-only L23H8 replay, sham and token contributions. Token indices refer to source ids. Do not rank near-zero changes without a norm filter.
 * Dose and blocking use the 59 capital pairs with distinct first tokens. Dose replays the A-induced final L23H8 country projection at ten signed strengths plus five norm-matched noise doses. Record greedy answers and source/donor country and answer score changes at eight sites. Use design.json for ordering and report clean failures.
 * Blocking edits final L23H8 with country, coefficient swap, country removal, zero, noise or sham. Restore L24H23, L24H30, their pair, L23 MLP, all three and control groups. Compare full, country, answer, country-orthogonal remainder, sham and five country-norm random projections per group. Paired is the frozen edited group margin minus the restored margin. Removed uses the unclamped edit baseline. Joint clamps can interrupt serial effects. Negative values indicate opposition. Blocking uses first-token margins only. Fixed comparison batches use 18 rows. Expect 885 dose and 24,780 blocking records. Average seeds within prompt and account for repeated countries. This panel is exploratory.
+
+## 33. Recovery sources, serial mediation, dose blocking and independent replication
+
+Use section 28 preparation through the Python dependency check. This study needs the cached model, manifest, corpus and original crossed panel from section 29. No J++ download or resident process. Transformers 5.27.0 is required for the DeltaNet instrumentation. The four experiments share one model load.
+
+~~~bash
+cd /root/head-jlens-tracing
+git -c http.version=HTTP/1.1 pull --ff-only
+tmux new -ds recovery 'bash scripts/runpod/recovery.sh >/root/recovery.log 2>&1'
+tail -f /root/recovery.log
+~~~
+
+In another terminal:
+
+~~~bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-recovery.txt)
+echo "$d"
+cat "$d/status.json"
+tail -5 /root/recovery.log
+wc -l "$d"/*.jsonl 2>/dev/null
+nvidia-smi --query-gpu=name,memory.used,utilization.gpu --format=csv
+'
+~~~
+
+Wait for Report ready, then download the ZIP. A rerun creates a fresh directory.
+
+~~~bash
+d=$(cat /workspace/results/latest-recovery.txt)
+ls -lh "$d-results.zip"
+unzip -tq "$d-results.zip"
+~~~
+
+**Frozen replication.** Use independent.py with 24 cities and countries disjoint from the crossed panel. Generate 24 capital and 22 continent questions. Require at least 80% both correct on ordered changed-answer pairs separately per relation. Use one cyclic eligible donor per source. Skip shared initial tokens. Freeze L23H8, L23 MLP and L24H23/H30 before generation. Fit new axes from the first four training texts only. Primary endpoint on independent capitals is negative country minus mean of five country-norm random removals for the joint L24 pair after L23H8 country removal. Compare within source. Report full-answer log likelihood, source preservation and target generation separately. Continent and old test panel are secondary. Never pool them. If a gate fails report it and omit those interventions. Inspect independent.json and design.json.
+
+**Trace.** For L24H23 and H30 reconstruct the final step from observed DeltaNet inputs. Compare native_distance under native/full before interpreting gate isolation. Replace or remove the previous state, skip designated prefix state updates and isolate or restore Q, K, V, decay, update and output gate. Compare edited and clean under the same prefix intervention. Skipping state updates leaves convolution features intact. Replay both heads into a clean context. Bypass rows instead replace the final L23 input or parallel heads with donor values with L23H8 clamped to its removal state. Their baseline is removal.
+
+**Serial.** After removal, zero or natural country edit restore L23 MLP fully or in country, answer, orthogonal and random directions. Compare natural vs restored scores at MLP and both heads. L22 MLP is an upstream negative control. Multiple clamps need not add.
+
+**Dose.** Ten signed strengths plus removal and zero. Compare natural, joint full, country, answer, remainder, sham, five randoms and control heads. Negative removal means opposition. Use sham minus restored when matching joint clamps. Scores are pre-blocking changes. Sum teacher-forced token log probabilities for canonical answers with edits fixed at the last prompt position. No EOS term. Check clean generations and use paired estimates. Each evaluated pair produces 62 trace, 60 serial and 144 dose records. Logs report jobs rather than records.
