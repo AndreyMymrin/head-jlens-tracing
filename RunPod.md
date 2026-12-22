@@ -1593,3 +1593,46 @@ echo "Expected path 9156, dose 5040. Transfer counts depend on the gate."
 d=$(cat /workspace/results/latest-transport.txt)
 sha256sum "$d-results.zip"
 ```
+
+## 37. Expanded validation first, serial mediation and control gradients
+
+Use the prepared A40 environment and the frozen transport panel files from section 36. One process loads Qwen3.5-9B once. Do not start a duplicate session.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+bash -n scripts/runpod/chain.sh
+tmux new -ds chain 'bash scripts/runpod/chain.sh >/root/chain.log 2>&1'
+tail -f /root/chain.log
+```
+
+Ctrl+C exits tail only. Follow the run in a second terminal.
+
+```bash
+watch -n 5 '
+d=$(cat /workspace/results/latest-chain.txt)
+echo "$d"
+cat "$d/status.json"
+tail -5 "$d/progress.log"
+wc -l "$d"/*.jsonl 2>/dev/null
+'
+```
+
+Inspect the gate after behavior finishes.
+
+```bash
+d=$(cat /workspace/results/latest-chain.txt)
+python -c 'import json,sys; b=json.load(open(sys.argv[1])); print(b["stats"]); print("Expected traces",len(b["jobs"]))' "$d/behavior.json"
+```
+
+- Experiment 4 runs first. 672 prompts cover capital, ISO 4217 currency, language, continent, animal legs, animal class and locker tasks. Each has 8 development and 40 test pairs with two templates. Development is diagnostic. The frozen circuit advances per family with at least 32/40 fully correct test pairs. Trace one predetermined direction per passing correct pair. Countries are split across development and test within this run but can overlap prior panels and are shared across relations. Animal names and locker scenes are the sampling units, with recurring class and object labels. Inspect aliases and report errors before interpreting generalization.
+- Fit pooled VJPs at the frozen sites on the four standard texts. effects.jsonl records semantic changes in design.json order. delta is the change in summed donor minus source canonical answer log likelihood without EOS. margin compares first tokens only and is uninformative for shared prefixes. Teacher forcing edits only the final prompt position. Generation is for behavioral qualification.
+- Experiments 1 and 2 compare native L23H8 removal, MLP Top-128 reset, isolated gate replay and clean L29H23 restoration. Compare replay minus no_m with the same contrast under _R and _ctrl. The same-layer control matches receiver displacement norm per example. serial128 vs serial0 injects the sparse change into clean gates. Compare individual H23/H30 gate clamps, head restorations, injections and ablations.
+- Experiment 3 records derivatives.pt in channels.jsonl order with four rows per job: direct content contrast, clean H23 and H30 control derivatives and the observed MLP activation change. Each row has 12,288 entries. Four per-prompt groups of 64 maximize joint high/low absolute rank combinations. Validate predictions using restore, replay and gate edits. Compare the central difference (fd1 minus fd-1) / 0.5 of the mean receiver contrast with fd_expected. These local groups are exploratory.
+- Experiment 5 compares L23H8, L23H0 and a frozen family sender at a unit donor-minus-source intermediate shift. Check actual scores after BF16 rounding. Early senders allow sparse branch exclusion. Later senders use their downstream receiver only. Geography uses L24H30 to L29H23, lockers use L23H0 to L28H12, class uses L29H9 to L30H25, and legs use L30H20 to terminal L31H12.
+- Wait for Report ready after the launcher checks record counts and ZIP integrity.
+
+```bash
+d=$(cat /workspace/results/latest-chain.txt)
+sha256sum "$d-results.zip"
+```
