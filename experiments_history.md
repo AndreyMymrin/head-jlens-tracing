@@ -530,3 +530,45 @@ Run `crossed-run-9b-20261222T151343Z`, code `771b99d`, Qwen3.5-9B, one A40, batc
 L23H8 full removal was positive on 38/40 and zero twice. Country minus random removal averaged +0.408 (descriptive paired source bootstrap 95% interval 0.297 to 0.530, 5,000 draws, seed 44). L26 MLP full removal was positive on 39/40. L31H12 full removal was negative on 38/40, consistent with late buffering. L24H23 had a sizable sender effect (+4.62) but restoring its selected group removed only +0.05. Restoring all 33 selected receivers after L2 MLP removed +14.01 of +14.67, a broad multi-site reset with no size-matched group control.
 
 The two positive links were tested separately. The capital screen couples country and answer and reuses 32 donor countries across 40 sources. These are candidate dependencies. Direct edges, a serial country-to-answer computation and internal compensation remain open. Next test serial restoration and reinjection on fresh crossed relations, include same-answer controls, compare matched random groups and score full generation as well as margins.
+
+## Serial mediation and semantic reinjection (2026-12-22)
+
+Run `serial-9b-20261222T163218Z`, code `263bd23`, one A40, Qwen3.5-9B, edit batch 8, peak 18.47 GiB allocated. Verified 360 serial, 400 reinjection and 10,144 fresh intervention records. Local ZIP SHA-256 `ca6db2f2e31e3c7a1128e1e53d8174211167b97ff71ff1be2e957116be0359b6`.
+
+A = L20H4 full aligned donor replacement, B = L23H8 and C = L26 MLP at the final prompt token. Country and answer edits project onto the span of the two respective pooled readout axes. All 10,904 batch clean generations passed. The original 40 cases are follow-ups. Dakar and Dhaka share a first token so the protocol used an unrelated rival for one pair. Exclude it from target-margin estimates below. On all 40, B country restoration removed 0.4125 logits, replicating the previous analysis of these pairs.
+
+### Original panel, 39 valid target margins
+
+A raised the donor-minus-source first-token margin by 2.870. Its mean B country and C answer contrasts rose by 1.665 and 0.643 respectively (lens-score units). Restoring B country reduced the C answer change to 0.447, compared with 0.626 for matched noise and 0.373 for full B restoration.
+
+| Restoration after A | Mean margin removed |
+|---|---:|
+| Full B | 0.566 |
+| B country | 0.420 |
+| B answer | 0.216 |
+| B country-norm noise | 0.011 |
+| L23H0 | 0.010 |
+| Full C | 0.431 |
+| B country and full C | 0.723 |
+| Full B and full C | 0.825 |
+| C answer only | 0.082 |
+
+Define the serial interaction as removal(B country) + removal(C) - removal(B country and C). The result is +0.128 logits (descriptive 95% paired bootstrap interval 0.077 to 0.183). With C clamped, 0.292 of the 0.420 B country effect remains. Full B gives an interaction of 0.171. These are non-additivities under interventions. Other routes, nonlinearities and indirect effects remain possible.
+
+After A with B reset, adding back only B's A-induced country projection recovered +0.372 logits vs reset (0.263 to 0.495), compared with +0.171 for answer and approximately zero for matched noise. C answer contrast recovered by 0.173. Injecting the same B country change without A gave only +0.093 vs clean and +0.034 C contrast. A alone generated zero donor answers on 40 pairs. Comparisons use within-batch baseline differences because small numerical differences arise across batch sizes.
+
+### Fresh wording, reused test countries
+
+634/666 prompts correct. Changed-pair accuracy in relation-first / entity-first order was 95.04 / 73.53% for capital, 86.79 / 88.91% for currency and 100 / 98.17% for continent. Entity-first capitals failed the 80% gate and were excluded. There were 634 eligible jobs after selection, independently of the prompt count. The following contrasts use the same 30 relation-first city pairs across tasks (23 distinct donor countries).
+
+| Relation | A margin shift | B country contrast | C answer contrast | C contrast lost after B country reset | B country margin removal | Serial interaction (95% interval) |
+|---|---:|---:|---:|---:|---:|---:|
+| Capital | 1.940 | 1.856 | 0.712 | 0.194 | 0.354 | 0.119 (0.056 to 0.196) |
+| Currency | 1.523 | 1.799 | 0.544 | 0.144 | 0.275 | 0.047 (0.007 to 0.088) |
+| Continent | 1.123 | 1.371 | 0.173 | 0.074 | 0.196 | 0.044 (0.004 to 0.083) |
+
+The B country-minus-answer removal difference for continent was 0.027 (-0.019 to 0.075). Intervals use 5,000 resamples of source pairs with NumPy seed 2212, in order serial, reinjection, capital, currency, continent. They ignore shared donors and multiplicity. Avoid inferring differences between tasks from individual intervals.
+
+A shifted B country contrast toward the donor in 180/180 changed, 180/180 cross-relation and 96/96 different-country/same-answer jobs. In the last group the mean was +1.026 and all original answers survived (78 continent and 18 Euro jobs). The answer contrast is identically zero for shared labels. On 88 common sources the B source-country score changed by -0.713 (changed), -0.521 (same answer) and +0.008 (within country). A preserved 178/180 source answers in each changed and cross group. No tested mode generated the target in either group. Jobs reuse entities and orders.
+
+Evidence supports a context-dependent B country contribution with partial C dependence. This does not establish a direct serial edge, a sufficient country code or compensation. Next isolate A-dependent support with matched co-interventions, test C-specific routes against matched MLP clamps, and replicate with independent donors and a full-answer likelihood measure.
