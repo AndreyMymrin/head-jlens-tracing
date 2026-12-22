@@ -19,3 +19,9 @@ def test_country_conditions():
     assert edits["swap"].tolist()==[[2.,1.,3.]]
     assert edits["remove"].tolist()==[[0.,0.,3.]]
     assert torch.allclose((edits["noise"]-z).norm(),(edits["country"]-z).norm())
+
+
+def test_group_format():
+    from head_jlens_tracing.jlens.value_audit import reset_group, OPP
+    data={t[:2]:torch.randn(1,2,32,8) for t in OPP}
+    assert [t for t,idx,v in reset_group(data,OPP)]==OPP

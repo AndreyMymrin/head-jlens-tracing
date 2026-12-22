@@ -97,6 +97,10 @@ def value_jobs(model,s,x,a,delta,z,axis):
     return jobs,audit
 
 
+def reset_group(clean,group):
+    return [edit for t in group for edit in replace(t,last(clean,t))]
+
+
 def evaluate(model,s,x,ids,a,j,jobs,write,generate=False):
     for part,pack in chunks(jobs):
         pred,raw,rec=forward(model,s,x,pack+[[],[]],[B[:2]],generate=generate)
@@ -221,7 +225,7 @@ def run(model,s,args,root,status):
                 trials=items[:6]+[(dict(mode="B_"+k),v) for k,v in edits.items()]
                 for group,key in [(OPP,"opp"),(CTRL,"ctrl")]:
                     trials.append((dict(mode="reset_"+key),edits["country"]+
-                                   [replace(t,last(clean,t)) for t in group]))
+                                   reset_group(clean,group)))
                 trials.append((dict(mode="sender"),patch))
                 evaluate(model,s,x,ids,a,j,trials,gen,True)
                 def save(r):
