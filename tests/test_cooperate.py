@@ -42,3 +42,13 @@ def test_isolated_routes(monkeypatch):
     r = receivers(model,s,x,clean,replace(B,last(clean,B)+1),bank,list(range(6)),
                   components(bank),{k:[2] for k in GROUPS},[1,2],[C],2,out.append)
     assert r["response"].shape==(7,928,3,3) and len(out)==1
+
+
+def test_cooperation_record(monkeypatch):
+    from head_jlens_tracing.jlens import cooperate as study
+    monkeypatch.setattr(study, "forward", lambda *args: (torch.tensor([[0.,m] for m in [2,5,1,3]]),None,None))
+    record = []
+    data = {B[:2]:torch.zeros(1,1,16,2)}
+    study.cooperate(None,None,None,data,data,data,[0],[],[(23,"h",1)],1,[0,1],
+                    lambda v:record.append(dict(country="France",**v)))
+    assert record[0]["country_margin"]==3 and record[0]["interaction"]==1

@@ -150,7 +150,7 @@ def cooperate(model,s,x,clean,sent,donor,order,inject,sites,batch,ids,write):
         pred,_,_ = forward(model,s,x,pack+[replace(B,last(clean,B)),inject])
         m = margin(pred,ids)
         for i,(t,v) in enumerate(zip(chunk,interaction(m).tolist())):
-            write(dict(site=t,interaction=v,control=float(m[-2]),country=float(m[-1]),
+            write(dict(site=t,interaction=v,control=float(m[-2]),country_margin=float(m[-1]),
                        partner=float(m[2*i]),joint=float(m[2*i+1])))
 
 
