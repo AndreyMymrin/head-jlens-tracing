@@ -616,3 +616,48 @@ Full A-to-B minus sham was .128 [.077, .183], V minus sham .120 [.064, .180], fu
 Development selected 26 sites plus controls. Negative removal means restoring clean output strengthens the donor margin. L23 MLP removal was -.080 across positions and -.066 at final only. Compared with L24 MLP the differences were -.085 [-.133, -.040] and -.085 [-.128, -.043]. Direct B to L23 MLP replay also opposed the edit (-.090 raw). L26 MLP all-position removal was .008 [-.019, .035]. L24H23 and L24H30 had large opposing pooled country contrasts (-.300, -.188) but modest all-position removals (-.030, -.026). The latter differences vs controls included or touched zero. L23 MLP had a smaller pooled country contrast (-.024). Semantic response magnitude and causal importance diverge.
 
 Only the final prompt token was edited. Earlier positions cannot respond. Differences between final and all-position restoration therefore flag batch or precision sensitivity. Future-only axes at this position are readouts, not observed future transport. No conclusion about a winning lens or a Hydra mechanism follows. Next run paired same-batch sham clamps and bidirectional edits, isolate V by source token and leave-V-out, then separate downstream-only cooperation and L23 MLP / L24 head joint restoration with generated answers.
+
+## Token value and opposition audit (2026-12-22)
+
+Run `value_audit-9b-20261222T175316Z`, code `b30a9b2`, A40, 19.54 GiB peak allocation. First attempt failed before generation and is excluded. Verified local ZIP SHA-256 `e700ab274cf08cb1a02f79e31098693543b7bd80124c1be6441d1574cc08d2c2`. Counts across 20 development and 39 test pairs were 4,878 values, 944 generations, 4,248 opposition, 7,392 partners and 59 audit records. All results below are test only. Intervals are approximate descriptive paired 95% source bootstrap intervals (10,000 draws, seed 2212). This reused capital panel has 32 donor countries. Multiple comparisons and repeated donors limit inference.
+
+### Token ranking and isolated L20H4 to L23H8 route
+
+For each token use the absolute first-token margin difference between V-only and V-only minus that token. Compute Spearman within each prompt with average ranks for ties, then average the 39 correlations. The restricted analysis starts at the first city token. It and the attention-weighted change baseline are post hoc checks.
+
+| Predictor | All positions | City onward |
+|---|---:|---:|
+| Absolute country J contribution | .576 | .537 |
+| Clean attention or scaled QK | .376 | .526 |
+| Clean V norm | -.025 | -.086 |
+| Change in V, L2 norm | .557 | .485 |
+| Attention times L2 norm of V change | .576 | .537 |
+
+All 546 pre-city tokens had zero value change and zero leave-out effect. J minus attention was +.200 [.166, .233] overall but +.011 [-.007, .028] from the city onward. J minus weighted change was +.0003 [-.004, .005] overall. The apparent advantage over attention depends on including the unchanged prefix. The semantic predictor has no established ranking advantage over the stronger baseline. Both use a donor pass.
+
+Top-3 replay by absolute J contribution gave +.109 vs attention +.101 (difference +.008 [-.011, .027]) and clean V norm +.034. J and attention shared the first choice on 33/39 and all three choices on 24/39. Of 117 J selections, 48 were city tokens and 66 chat suffix tokens including final. Excluding the J top three left +.011 vs sham +.005. The same attention exclusion left +.006.
+
+Full and V-only both averaged +.130, full minus V .000 [-.027, .027]. Restoring V reduced full by .117 [.063, .172]. No-V minus sham was .008 [-.014, .030]. QK only +.010 and gate only +.013. This supports V dominance for the isolated replay. It does not imply necessity for unrestricted model behaviour.
+
+### Internal opposition
+
+Removal equals edited minus restored donor margin. Subtract the corresponding clean replay sham per source. Negative means the natural response opposed the edit.
+
+| Edit | L23 MLP | L24H23 + L24H30 | All three |
+|---|---:|---:|---:|
+| Country projection | -.072 | -.053 | -.030 |
+| Coefficient swap | -.268 | -.160 | +.002 |
+| Country removal | -.377 | -.287 | -.192 |
+| Zero | -.471 | -.545 | -.260 |
+| Full donor | +.072 | +.215 | +.676 |
+| Country-norm noise | +.010 | -.013 | +.035 |
+
+Country projection intervals were [-.117,-.029], [-.098,-.011], and [-.080,.016] respectively. Group effects are non-additive. After country removal, source vs donor scores rose by +1.345 vs -.006 in L24H23 and +1.073 vs +.250 in L24H30. Swap country contrasts opposed the edit in both directions (reverse rows retain original axis order). This supports selective opposition in these settings. Noise matches the country projection only. Full donor and zero interventions differ greatly in norm. A general Hydra mechanism remains unproven.
+
+### Downstream cooperation and numerical reliability
+
+315 candidates were scanned on development. All ten individual partner-minus-control intervals included zero on test. L23 MLP plus L24H30 gave +.019 vs -.018 controls (difference +.037 [.005,.071]). Adding L25H22, L29H25 and L29H23 gave +.034 vs -.013 (difference +.047 [.005,.090]). Both groups are exploratory and overlap. The B clamp and replay measure a different interaction from restoration.
+
+Median reconstruction error relative to full change was 2.67% for native vs FP32 and 3.07% for BF16 reconstruction vs FP32. Maximum absolute token sum residual was 1.49e-6. Duplicate clean margins agreed exactly, but the explicit B sham had mean absolute effect .040 and maximum .188. All 624 clean test generations were correct. 618/624 edited rows retained the source and 0/624 generated the target. These are repeated conditions on 39 pairs.
+
+Next use active positions and weighted value change as baselines, score signed semantic specificity with same-answer and different-relation donors, test joint opposition with size- and norm-matched controls and independent prompts, and use full-answer likelihood alongside generation.
