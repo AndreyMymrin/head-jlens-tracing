@@ -661,3 +661,43 @@ Country projection intervals were [-.117,-.029], [-.098,-.011], and [-.080,.016]
 Median reconstruction error relative to full change was 2.67% for native vs FP32 and 3.07% for BF16 reconstruction vs FP32. Maximum absolute token sum residual was 1.49e-6. Duplicate clean margins agreed exactly, but the explicit B sham had mean absolute effect .040 and maximum .188. All 624 clean test generations were correct. 618/624 edited rows retained the source and 0/624 generated the target. These are repeated conditions on 39 pairs.
 
 Next use active positions and weighted value change as baselines, score signed semantic specificity with same-answer and different-relation donors, test joint opposition with size- and norm-matched controls and independent prompts, and use full-answer likelihood alongside generation.
+
+## Specificity, graded response and causal blocking (2026-12-22)
+
+Run `specificity-9b-20261222T183531Z`, code `ebef355`, Qwen3.5-9B, one A40, peak allocation 18.47 GiB. Local status specificity_complete. 12,041 specificity, 885 dose and 24,780 blocking rows. All analyses below use the test split. Intervals are descriptive 95% paired bootstrap intervals over 39 source pairs with 10,000 resamples (NumPy seed 2212). Repeated donors, prior selection on these questions and multiple comparisons limit inference.
+
+### Semantic specificity
+
+158 relation-first test jobs reuse 110 source prompts across 40 countries. Score the cosine of the activation change with each pooled concept axis. The donor-minus-source country contrast at L23H8 was positive on 158/158 for unrestricted L20H4, isolated full and isolated V routes. For V replay the mean contrast was .708, compared with .226 for city and .473 for capital. Country exceeded city on 150/158 and capital on 143/158. Donor country ranked first among 60 countries on 106/158 and top five among 512 labels on 122/158. Pairwise contrast and open identification are different tests.
+
+In 48 same-answer jobs (9 currency and 39 continent) the mean country contrast was .601, positive on 48/48. Donor country ranked first among countries on 26/48 and top five overall on 34/48. Shared-answer contrast is zero by construction. Country identity remains decodable but co-encoded city and related facts are possible. Under isolated V replay, L24H23 and L24H30 had negative country contrasts on 136 and 137 of 158 jobs. Under unrestricted A their mean contrasts were +.003 and +.122. Opposition depends on intervention context.
+
+### Dose response
+
+59 capital pairs with distinct first tokens (20 dev, 39 test). Scale the A-induced final L23H8 country projection by alpha. Negative alpha extrapolates away from the donor. Values below are test mean donor-minus-source readout changes and first-token margin shifts.
+
+| Alpha | L23H8 | L24H23 | L24H30 | Margin |
+|---:|---:|---:|---:|---:|
+| -2 | -3.355 | +.853 | +.402 | -.127 |
+| -1 | -1.677 | +.401 | +.200 | -.066 |
+| 0 | 0 | 0 | 0 | 0 |
+| 1 | 1.677 | -.314 | -.184 | .095 |
+| 2 | 3.355 | -.557 | -.341 | .218 |
+| 3 | 5.032 | -.676 | -.457 | .399 |
+
+Per-pair slopes through zero were negative for 34/39 and 35/39, averaging -.295 [-.377,-.216] and -.172 [-.226,-.124]. Noise slopes averaged +.015 and +.002 using five doses rather than ten. L23 MLP slope was -.022 [-.052,.013]. All 585 clean baselines passed. No target generations. Three errors at alpha 1.5, 2 and 3 came from a single Malaysia prompt producing Brunei. Duplicate clean margins agreed.
+
+### Blocking
+
+Clamp final receiver activations after the sender edit. Paired removal equals the frozen edited receiver margin minus the restored margin. Negative values mean the receiver response opposed the donor shift. Average five country-norm matched noise directions per source before comparisons.
+
+| Sender edit | L24H23 + L24H30 full | Country | Answer | Remainder | Random | Country minus random (95% interval) |
+|---|---:|---:|---:|---:|---:|---:|
+| Natural projected change | -.085 | -.027 | -.016 | -.040 | -.014 | -.013 [-.035,.009] |
+| Coefficient swap | -.157 | -.064 | -.026 | -.083 | +.003 | -.067 [-.125,-.014] |
+| Country removal | -.272 | -.104 | -.038 | -.139 | +.012 | -.116 [-.171,-.062] |
+| Zero | -.547 | -.234 | -.090 | -.266 | +.017 | -.251 [-.378,-.131] |
+
+After country removal the two-head country reset exceeded answer reset in opposition by .066 [.027,.106] and the control pair by .098 [.045,.152]. Answer axes were not norm matched. L23 MLP behaved differently (full -.367, country +.054, remainder -.396). The MLP and the pair together removed -.178 under full restoration. Group clamps are non-additive. The country span contributes under substantial disruption, but is neither sufficient to explain the entire effect nor clearly stronger than noise under the natural projected change. Blocking measures margins only. These interventions do not establish adaptive self-repair or a generated-answer rescue.
+
+Next replicate on disjoint countries with blinded donor identification, norm-matched answer and unrelated semantic subspaces, multi-dose blocking, and full-answer likelihood and generation. Separate isolated V replay from unrestricted sender edits.
