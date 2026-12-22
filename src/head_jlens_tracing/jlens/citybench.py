@@ -125,7 +125,7 @@ def gate(s,root):
     return rows,xs,selected
 
 
-def rfit(model,ids,u):
+def rfit(model,ids,u,batch=10):
     # Preserve the exact forward values. Only change the backward rule.
     def rms(mod,args,y):
         x = args[0].float()
@@ -143,13 +143,13 @@ def rfit(model,ids,u):
                            (b.mlp.act_fn,silu),(b.mlp.down_proj,half)]:
                 stack.callback(mod.register_forward_hook(fn).remove)
         for p,x in enumerate(ids[:4]):
-            data = capture(model,x[:,:49].expand(10,-1))
-            for a in range(0,len(u),10):
+            data = capture(model,x[:,:49].expand(batch,-1))
+            for a in range(0,len(u),batch):
                 g = torch.autograd.grad(data["B",31][:,16:48].float(),
-                    [data["B",l] for l in range(31)],u[a:a+10,None].expand(-1,32,-1),
-                    retain_graph=a+10<len(u))
+                    [data["B",l] for l in range(31)],u[a:a+batch,None].expand(-1,32,-1),
+                    retain_graph=a+batch<len(u))
                 for l,v in enumerate(g):
-                    acc[l,a:a+10] += v[:,16:48].float().mean(1)/4
+                    acc[l,a:a+batch] += v[:,16:48].float().mean(1)/4
             del data,g
             logging.info("R fit %d/4",p+1)
     return acc

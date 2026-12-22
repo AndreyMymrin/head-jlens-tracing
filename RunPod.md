@@ -1185,3 +1185,94 @@ cat "$d/status.json"
 The same report accepts the previous global scan folder with atlas_means.pt and all scan files. Head layer scores are z-scored within each layer after development aggregation. MLPs are ranked across layers. Norm is the native pre-projection head norm or MLP output norm. Logit scores use raw linear projections with final gain and no RMS denominator. BRS uses development patch effects, not mask gradients.
 
 Each country has two additional city prompts and one original prompt. Gate new cities with 80% changed-answer pair accuracy per task and split. Explicit questions are reused once per country. Choose one new eligible source per country, preferring length-matched same-country controls. Donors can repeat within split. The primary metric uses absolute first-token margin change on implicit cross-country patches. Same-country controls use the same competing answer. Specificity is a secondary positive-part difference in magnitudes on matched sources. These controls do not establish causal mediation. Countries overlap previous runs.
+
+## 28. Semantic Circuit Discovery I (crossed, stages 1-6)
+
+Use one available BF16 GPU with no resident worker. The full run loads the pinned Qwen3.5-9B once. The optional memory check is a separate process. Both commands use the same persistent model cache and corpus as Citybench. No earlier atlas or fitted maps are required. Allow at least 32 GB host RAM (48 GB preferred) and 20 GB of additional working space on the volume. Actual peaks depend on hardware and the container.
+
+### Prepare a new pod
+
+~~~bash
+(
+set -euo pipefail
+cd /root
+test -d head-jlens-tracing/.git || git clone https://github.com/AndreyMymrin/head-jlens-tracing.git
+cd head-jlens-tracing
+git pull --ff-only
+test -x .venv/bin/python || bash scripts/runpod/setup.sh
+py=.venv/bin/python
+"$py" -m pip install --no-cache-dir 'transformers==5.27.0' pyarrow scipy 'jlens @ git+https://github.com/anthropics/jacobian-lens.git@581d398613e5602a5af361e1c34d3a92ea82ba8e'
+"$py" -m pip check
+export HF_HOME=/workspace/.cache/huggingface
+export HF_HUB_CACHE="$HF_HOME/hub"
+unset HF_HUB_OFFLINE
+mkdir -p /workspace/data /workspace/results
+test -s /workspace/results/three-hop-models.json
+"$py" -m head_jlens_tracing.jlens.fit_9b prepare --corpus /workspace/data/qwen9b-jlens-corpus.json
+hash=2b7e99817e66393a444e73d808a5ae79fadf87a2d085db789afb96b76d1d6e37
+if ! echo "$hash  /root/jpp9.pt" | sha256sum -c -; then
+  curl -fLsS --retry 3 https://huggingface.co/koayon/jpp-lenses/resolve/main/qwen3.5-9b/lens.pt -o /root/jpp9.pt.part
+  echo "$hash  /root/jpp9.pt.part" | sha256sum -c -
+  mv /root/jpp9.pt.part /root/jpp9.pt
+fi
+"$py" -c 'import torch,jlens; assert torch.cuda.is_bf16_supported(); print(torch.cuda.mem_get_info())'
+nvidia-smi
+)
+~~~
+
+If the persistent manifest is absent, recover it from the previous comparison archive (section 10). Section 9 covers cache repair. Every run checks the pinned revision, model files and J++ digest. Use the same volume. Stop on any preparation error.
+
+### Optional memory check
+
+~~~bash
+cd /root/head-jlens-tracing
+VRAM=24 bash scripts/runpod/crossed.sh check
+~~~
+
+Profiles 24, 32, 48 and 80 set fit/edit batches to 1/1, 4/4, 8/8 and 8/8. FIT_BATCH=2 EDIT_BATCH=1 is an intermediate option. Fit batches 1 and 2 keep the completed lens bank on CPU. The check runs both structural checks, one 64-concept fit on one text, a simulated 512-label bank, a position atlas and generation with extra intact rows. Discard these diagnostic maps. A pass cannot guarantee the longest prompt or all downstream interventions will fit. Inspect the peak and leave headroom. The earlier 23.11 GiB peak was for a different fitting workload. Use a smaller profile or a larger GPU if needed. No quantization or CPU offload of model weights is used.
+
+### Launch and monitor
+
+~~~bash
+cd /root/head-jlens-tracing
+tmux new -ds crossed 'VRAM=32 PER_CELL=4 bash scripts/runpod/crossed.sh run > /root/crossed.log 2>&1'
+tail -f /root/crossed.log
+~~~
+
+Set VRAM to match the profile before launching. In a second terminal:
+
+~~~bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-crossed-run.txt)
+echo "$d"
+cat "$d/status.json"
+tail -5 /root/crossed.log
+for k in atlas response; do
+  printf "%s files: " "$k"
+  find "$d" -maxdepth 1 -name "${k}_*.pt" | wc -l
+done
+nvidia-smi --query-gpu=name,memory.used,memory.total,utilization.gpu --format=csv
+'
+~~~
+
+Watch /root/crossed.log during model verification and packaging. Wait for Report ready. The last two messages before it give both verified archive paths. If packaging alone fails, rebuild without loading the model:
+
+~~~bash
+cd /root/head-jlens-tracing
+d=$(cat /workspace/results/latest-crossed-run.txt)
+.venv/bin/python scripts/runpod/report_crossed.py "$d"
+ls -lh "$d-results.zip" "$d-atlas.zip"
+~~~
+
+The results ZIP contains JSON, JSONL, CSV, logs and downstream tensors. The atlas ZIP contains maps, atlas and metadata. No automatic resume. A rerun creates a new directory. Logs and incremental records remain available after an interruption.
+
+### Protocol and interpretation
+
+1. Generate 1,320 city and explicit-country prompts over 60 countries, three cities each, two orders, capitals, selected currencies and continents. Keep the Citybench country split. Gate each task/order/input type/split at 80% of changed-answer ordered pairs with both generations correct. Also check same-answer and within-country pairs separately. Inspect gate.json for excluded cells, aliases, coverage and actual texts. Currency answers allow the short unit name. Shared names such as peso can be ambiguous. Language is excluded. Countries are reused from prior experiments.
+2. Fit four texts, 32 positions, 16 orthogonal probes, 512 labels. Residual J/R/J++ cover L0-30. Component pooled/same/future cover all 928 sites. Each atlas stores target scores and top five labels by token. Inspect groups in gate.json. Final overlaps the chat suffix. Labels and axes are indexed in words.json. R uses modified gradients. J++ uses released post-block maps only.
+3. Decompose L2 MLP differences at the entity, its last token, outside it and all aligned positions. Compare full, city, country, answer, joint, unique country, remainder, random controls and unit pseudoinverse coefficient swap. Geometry includes Gram matrices, principal angles in degrees and rank. Each random edit matches the full or country edit norm. Interventions apply once during prefill. Generation runs up to eight tokens.
+4. Cross relation, city and explicit country donors. Target is the donor country evaluated under the source relation. The explicit donor has no city axis. Its entity is the country. Map tokens by relative offset within roles. Missing roles remain unchanged. The all-position intervention can overwrite relation information. Treat entity-only edits as the primary transfer test. Entity-first prompts share the same causal prefix up to the relation for a fixed entity. PER_CELL caps source countries in stages 3-4 per split, order, relation and condition. Four is exploratory. Increase to 40 for all eligible source countries. Inspect design.json for actual selected jobs. Cells do not necessarily share source countries. Pair comparisons on their intersection.
+5. For relation-first capital questions use one eligible source per country with a cross-country donor, independently of PER_CELL. Test ten specified senders and layer-matched random heads under full and country edits. Response shape is flattened sender/edit, position, site, band, concept. Groups retain separate sender/edit axes. Concept order is entity, country, target answer. Position tensors use FP16, group means FP32. Masks exclude same-layer parallel heads. Responses include indirect effects.
+6. Freeze receivers on development only. Screen pooled country and answer changes over sites and groups, separately per sender/edit. Use 2,048 source sign flips, a two-sided maximum statistic, 75% sign consistency and upper 5% magnitude. Multiplicity control is within each sender/edit only. Shared donors and distributional assumptions make these exploratory. If no site passes, flag the strongest diagnostic as exploratory with null p. On test, restore full, country, answer, orthogonal remainder, matched random direction, matched site and groups when available. Model selection never uses test responses. Removed effect equals patched minus restored margin. This measures dependence, not direct edges.
+
+For stages 3-4 the primary behavioral outcome is the generated answer. In JSONL, response vectors give donor-minus-source changes then source changes for entity, country and target answer at L23H8, L26 MLP and L31 MLP. When answers or first tokens coincide, the margin uses the saved alternative rival. Use KL and answer preservation in these cases. Filter or report clean_ok failures separately. Restoration uses first-token margins only. Retain the raw data for paired analysis.
