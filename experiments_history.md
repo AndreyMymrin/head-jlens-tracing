@@ -902,3 +902,57 @@ On capitals and languages all seven pair means showed negative frozen and receiv
 For each channel, multiply the signed change in its activation by the dot product of its down-projection column and a unit post-MLP concept direction. Max disagreement with stored pooled contributions was below 3e-8. Summed donor-minus-source changes after two-axis removal were -.030 / -.095 / +.081 (pooled), -.024 / -.081 / +.079 (same), -.041 / -.109 / +.061 (future). Pooled shifts were +.093 and +.112 on fresh capital and language prompts. The direct readout lacks the consistent sign of the receiver replay effect. These scores live at different sites and cannot be interpreted as a common causal scale.
 
 Next freeze L24H30 and L29H23 on fresh cities with disjoint countries. Combine upstream Top-128 replay with downstream restoration and separate individual gates. Include matched heads and full-answer likelihood. For nongeographic tasks start from the newly selected senders and match upstream perturbation strength before testing reuse. A separate currency pilot should explicitly distinguish ISO 4217 from ISO 3166.
+
+## 2026-12-22 — Expanded chain validation and local semantic control
+
+Local run [chain-9b-20261222T221453Z](results/chain-9b-20261222T221453Z), code 1261bd2, RunPod.md section 37. Verified chain_complete, 266 aligned jobs, 18,816 unique per-job intervention records and finite derivatives of shape 266 x 4 x 12,288. Duplicate clean log-ratio discrepancy was zero. Reproduce key aggregates with `python scripts/runpod/report_chain.py results/chain-9b-20261222T221453Z`. Intervals are descriptive within-family paired percentiles (10,000 resamples, no multiplicity correction). Geography families reuse countries and cities. Do not treat 152 contrasts as independent countries.
+
+### 4. Behavioral qualification and frozen transfer
+
+Eight diagnostic dev and 40 test pairs per family, two templates. At least 32 correct test pairs required, one predetermined direction per fully correct pair. Locker passed on test despite 6/8 on dev. Interventions use teacher forcing on canonical answer strings without EOS. C is donor minus source intermediate score averaged over L24H23/H30. D is log P(donor answer) minus log P(source answer). The table contrasts sparse gate replay with no_m after two-axis L23H8 removal. The 128 channels were fixed in an earlier run.
+
+| Family | Correct test pairs | Mean C shift | Negative C | Mean D shift (95% interval) | Source / donor log probability shifts |
+|---|---:|---:|---:|---:|---:|
+| Capital | 38/40 | -1.428 | 38 | -.289 [-.443,-.160] | +.012 / -.278 |
+| Currency | 37/40 | -.832 | 37 | -.229 [-.323,-.141] | +.014 / -.215 |
+| Language | 37/40 | -.894 | 37 | -.139 [-.191,-.091] | +.006 / -.134 |
+| Continent | 40/40 | -.849 | 39 | -.215 [-.282,-.152] | +.005 / -.210 |
+| Legs | 39/40 | near zero | 21 | +.002 [-.018,.021] | -.001 / +.001 |
+| Class | 40/40 | near zero | 16 | +.008 [-.012,.028] | -.001 / +.007 |
+| Locker | 35/40 | near zero | 25 | -.012 [-.029,.004] | +.007 / -.006 |
+
+Most of the geographic D shift comes from lowering the nominated alternative, already unlikely in no_m (mean donor log probabilities -14.23, -15.16, -14.67, -8.89). No test of generated answer rescue under intervention. Both templates had negative mean D in each geographic relation. In an exploratory split by source country absent from the earlier crossed and recovery panels, C remained negative on average in each family, but the 11 capital cases had mean D +.015. These are small subsets and prior panels overlap the full test. Some city names and accepted language labels are ambiguous. Improved currency performance followed both new prompts and new pairs.
+
+### 1 and 2. Serial mediation and split heads
+
+| Family | C via H23 alone / H30 alone | D from clean head zeroing H23 / H30 | L29H23 intermediate replay shift | D replay with L29H23 reset / matched reset |
+|---|---:|---:|---:|---:|
+| Capital | -.981 / -.447 | +.788 / +.225 | +.300 | -.295 / -.274 |
+| Currency | -.520 / -.312 | +1.072 / +.206 | +.317 | -.189 / -.196 |
+| Language | -.640 / -.254 | +.659 / +.154 | +.115 | -.139 / -.138 |
+| Continent | -.561 / -.288 | +.873 / +.157 | +.078 | -.217 / -.215 |
+
+H23 contributes more to mean C. The two isolated gate contributions sum closely to the joint shift. Whole-head zeroing is a broader intervention. L29H23 reacts in the opposite direction to the pair. For each relation the paired interval for the difference between matched and L29H23 restoration on replay D includes zero. A clean-background sparse injection changed D by -.215 / -.146 / -.090 / -.124, versus -.217 / -.143 / -.072 / -.128 with L29H23 reset. No support here for treating L29H23 as a necessary serial mediator. Controls were matched by same-layer native displacement, not by semantic role. Mean absolute clean gate recomputation shifts were .024-.054 log units on geography.
+
+### 3. Content and control
+
+Clean K is the derivative of the mean receiver intermediate contrast with respect to L23 MLP activations through all routes. Median relative error of the directional finite difference along normalized K was .8-1.7% across families. Per-prompt groups of 64 selected for both high content and high control gave mean absolute C replay effects .648 / .511 / .492 / .501 relative to full MLP reset, versus .057 / .085 / .049 / .043 for control alone and .040 / .029 / .040 / .028 for content alone. The both group also had much larger activation changes. This is not a matched comparison of selection methods.
+
+Post hoc test on the frozen 128, independent of the current quadrant rankings. Predict native minus reset128 by summing clean K times the observed activation change, then compare to direct post-MLP content times the same change. The target is a full MLP-channel intervention, distinct from isolated gate replay.
+
+| Family | Pearson r for C, K / content | Mean absolute error K / leave-one-out K | Pearson r for D using K |
+|---|---:|---:|---:|
+| Capital | .982 / -.037 | .112 / .558 | .124 |
+| Currency | .996 / .049 | .041 / .491 | .381 |
+| Language | .989 / -.168 | .078 / .459 | -.075 |
+| Continent | .987 / -.206 | .075 / .332 | .218 |
+
+The leave-one-out mean mixes both contexts and concept contrasts. Local K predicts the quantity differentiated and requires measured activation changes. This check does not demonstrate a discovery advantage over attribution baselines, general-purpose control neurons, or accurate downstream behavior prediction. In legs, class and locker the frozen-set C correlations were .149, -.105 and .080 with tiny responses.
+
+### 5. Matched senders
+
+With a requested +1 shift in local intermediate contrast, the L23H8 sparse contribution to C (free minus excluded) was -.160 / -.132 / -.132 / -.127 versus -.002 / -.007 / -.003 / -.005 for L23H0. On the other three families both were near zero. Matching the readout does not match latent states. L23H0 on lockers evoked -.029 in L28H12, but restoration changed D by only -.002 [-.023,.020] in the free-minus-restored direction. The later pilot senders also lacked clear behavioral mediation. These tests are confined to the last prompt position.
+
+### Next decisions
+
+Prioritize joint validation of the earlier cross-position L20H4 to L23H8 value route and the L23-to-L24 response. Compare matched competitors, neutral answers and actual generated answers, including near-boundary cases. Benchmark semantic edge prediction and behavioral ranking separately against attention times value change, direct patching, BRS and attribution. Test top-set deletion and complement sufficiency separately. Keep MLP control as a mechanistic subproblem and search the locker task across positions before assuming shared circuitry.
