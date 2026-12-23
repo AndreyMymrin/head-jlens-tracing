@@ -956,3 +956,44 @@ With a requested +1 shift in local intermediate contrast, the L23H8 sparse contr
 ### Next decisions
 
 Prioritize joint validation of the earlier cross-position L20H4 to L23H8 value route and the L23-to-L24 response. Compare matched competitors, neutral answers and actual generated answers, including near-boundary cases. Benchmark semantic edge prediction and behavioral ranking separately against attention times value change, direct patching, BRS and attribution. Test top-set deletion and complement sufficiency separately. Keep MLP control as a mechanistic subproblem and search the locker task across positions before assuming shared circuitry.
+
+## 2026-12-23 — Cross-position routes, nonlinear transfer and head retention
+
+Run `routes-9b-20261223T062934Z`, code `3c2f04b`, RunPod section 38. One Qwen3.5-9B load. Verified ZIP and counts (3,648 upstream, 1,260 Jacobian, 6,228 restoration, 4,368 pruning and 2,100 position records plus seven scans). The 672-prompt gate reused the chain benchmark. Eight development pairs per family. Upstream used all eligible geographic test pairs. The other tests used 12 eligible pairs per family (seed 921), one source direction. Geographic relations reuse entities. These are descriptive comparisons on existing tasks.
+
+D denotes the change in teacher-forced donor minus source summed log likelihood (canonical answers, no EOS). C denotes the shift in donor minus source intermediate J-score at the final prompt token. HJ averages L24H23 and L24H30. Restoration effects below are sender-only D minus D after resetting the specified component at that token. Positive values indicate attenuation of a positive shift.
+
+### 1. L20H4 to L23H8 and beyond
+
+| Relation | Pairs | Full D | Country projection D | Noise D | V replay D | Full C at L23H8 | Replay C at L23H8 | Full C at HJ | Replay C at HJ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Capital | 38 | 4.136 | 2.414 | -.018 | .223 | 1.730 | 1.888 | .588 | -.435 |
+| Currency | 37 | 1.602 | .878 | .004 | .053 | 1.334 | 1.505 | .650 | -.286 |
+| Language | 37 | 2.373 | 1.281 | -.004 | .177 | 1.264 | 1.543 | .294 | -.329 |
+| Continent | 40 | 1.570 | 1.471 | .002 | .170 | 1.537 | 1.673 | .313 | -.253 |
+
+Full aligned replacement, two-axis projection and isolated V replay each gave positive L23H8 C on 152/152 pairs. Noise matched overall norm only. Median relative native reconstruction error was 2.89% (maximum 6.94%). Replay inserts the isolated V change at L23H8, so resetting that head in replay is a sanity check.
+
+In table order, restoring L23H8 after full replacement attenuated D by .839/.266/.395/.353, leaving mean HJ C at .451/.666/.283/.316. Restoring HJ attenuated D by .377/.268/.233/.100. Restoring the frozen L23 MLP 128-channel contribution increased HJ C on 144/152 full patches and 149/152 replays. Replay means became .146/.150/.108/.185. The corresponding D attenuation in replay was -.044/-.084/-.020/-.102. This supports local opposition with weak behavioral consequences. The measured L23H8 contrast alone cannot explain the full intervention.
+
+### 2. Local Jacobian versus finite patches
+
+Across 48 geographic cases, exact directional VJP versus central difference at ±.125 had Pearson r=.986 for L20H4 to L23H8 and .997 for L23H8 to L24H23. At full strength the respective correlations were .888 and .499, with sign agreement 46/48 and 17/48. For the latter edge the mean slope was -3.244 and mean responses at .125/.25/.5/1 were -.341/-.560/-.354/+3.421. In 27/48 cases the response was negative at .125 and positive at 1. All four relation means reversed. These are total responses through intervening computation.
+
+### 3. Global receiver search and clean restoration
+
+Across 35 sender-family combinations, mean Spearman correlations of development mean absolute central difference and full response with test mean absolute full response were .831 and .844 across downstream sites before L31. Against test mean absolute D attenuation among the selected preterminal receivers and controls these were .316 and .393. The latter comparison has selection bias and a smaller candidate pool.
+
+For L23H8, mean D was 11.61/7.64/5.00/6.40. L24H23 restoration attenuated it by 1.44/1.04/.41/.45. L31H14 gave 2.73/2.18/.58/.79, with opposing L31H12 effects on the first three relations. For L24H23, promising earlier receivers include MLP26 on capital and continent (.83/.62) and MLP27 on currency and language (1.07/.87). These exploratory single resets cannot be summed. Locker D was 2.82 for L23H0 and -.18 for L23H8.
+
+### 4. Necessity and sufficiency
+
+Prefill only, all MLPs retained, normal decoding. Clean generation reproduced 82/84 correct sources (two locker mismatches). All methods scored 0/84 retaining at most 256 of 896 heads. First-token attribution retained 49/84 at 448 and 79/84 at 672 (79/82 clean-correct). Frozen, semantic and all three frozen-layer-matched random rankings scored zero even at 672. Their masks removed every mixer head in L0–2 on geography and L0–3 elsewhere. Attribution preserved every layer. This confounds ranking with depth coverage.
+
+Deleting the frozen 16 gave 37/84 (36/82 clean-correct), including 0/12 capital, 4/12 currency, 3/12 language, 3/12 continent, 12/12 legs, 12/12 class and 3/12 locker. Random deletions gave 81/74/76 correct out of 84. Necessity is task dependent. Sufficiency of a small standalone set remains unsupported.
+
+### 5. Position specificity and next tests
+
+Mean absolute pooled final-token response on geography for L20H4 to L23H8 was 1.325 from the subject, .336 from chat suffix and .244 from final token. For L23H8 to L24H23 these were .267/1.207/1.805. Locker L23H0 to L28H12 gave .015/.467/.245. Group interventions need not add. A future-oriented lens at the final position cannot establish transport to later tokens.
+
+Next test dose-dependent reversals with and without the frozen channels, crossing sender positions with receiver resets and measuring generation. Compare joint preterminal MLP and head resets with matched controls on fresh entities. Repeat pruning under identical per-layer counts, preserving early mixers and matching random controls to attribution. Re-discover locker candidates independently.
