@@ -255,8 +255,9 @@ def hit(raw,r):
 
 
 @torch.no_grad()
-def prepare(s,root):
-    rows=make_rows()
+def prepare(s,root,rows=None):
+    if rows is None:
+        rows=make_rows()
     batches=defaultdict(list)
     for r in rows:
         _,enc=encode_prompt(s.tok,r["question"],s.style)

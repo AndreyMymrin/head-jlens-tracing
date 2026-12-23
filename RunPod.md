@@ -1675,3 +1675,59 @@ Wait for Report ready after the launcher checks counts and ZIP integrity.
 d=$(cat /workspace/results/latest-routes.txt)
 sha256sum "$d-results.zip"
 ```
+
+## 39. Nonlinear transfer, serial mediation, balanced masks and independent discovery
+
+Use the prepared offline Qwen3.5-9B environment from section 28. Stop any resident GPU worker first. The launcher needs the verified HF cache, /workspace/results/three-hop-models.json and /workspace/data/qwen9b-jlens-corpus.json. The 128 channel IDs from transport-9b-20261222T214234Z are committed in frozen_channels.py. No earlier experiment directory is needed. Use one GPU. All five tests share one model load and one bank of projected lenses. The separate ZIP check uses no model.
+
+### Launch once
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only &&
+bash -n scripts/runpod/transfer_map.sh &&
+tmux new-session -d -s transfer-map 'bash scripts/runpod/transfer_map.sh >/root/transfer-map.log 2>&1'
+tail -F /root/transfer-map.log
+~~~
+
+Ctrl+C stops tail only. In a second terminal, after the launcher prints the new run path:
+
+~~~bash
+watch -n 5 '
+d=$(cat /workspace/results/latest-transfer-map.txt)
+echo "$d"
+cat "$d/status.json"
+tail -5 "$d/progress.log"
+wc -l "$d"/*.jsonl 2>/dev/null
+nvidia-smi --query-gpu=name,memory.used,memory.total,utilization.gpu --format=csv
+'
+~~~
+
+The run starts with structural checks and greedy generation without explicit thinking. The 672 existing prompts and 24 additional capital prompts are gated by family. Require both answers correct on at least 80% of test pairs. Skip failed families and record them in behavior.json. Use both-correct development pairs (minimum two), then 12 eligible test pairs per original family, seed 921. Fresh is test-only and uses all eligible pairs if at least 10 of 12 pass. Its cities and two question forms are new relative to the chain panel. Countries can recur. Each pair is tested in one predetermined direction. Read plan.json for the actual sample and axis order. The four fitting texts and 16 orthogonal probes per text follow section 38.
+
+The five tests interleave by family and pair. The done/total fields count completed test pairs. A fresh row only runs the serial test. Skipped families do not count as evidence. All log likelihood shifts use the canonical donor minus source full answers without EOS. Also inspect generated strings, clean_ok, sham and raw scores before interpreting small effects.
+
+1. Nonlinear transfer. curve.jsonl uses the aligned all-position L23H8 donor difference. At 26 doses from -0.5 to 1.5, store the exact local autograd slope of final L24H23 intermediate contrast, intermediate and answer shifts, generation and likelihoods. Compare vjp_score with prefill_score to check numerical agreement across execution modes. Crossings bracket observed sign changes at positive doses. Check sensitivity to numerical noise. Each curve_PAIR.pt stores native final-position changes [dose, downstream site, intermediate/answer] in plan order.
+2. Localization. Repeat the same measurements with the final prompt token's L23 MLP channels clamped to clean values. Conditions cover native, frozen Top-128, all channels, random 128 and another disjoint 128 with the lowest mean signed first-order contributions on development at alpha 0.25. Earlier positions remain free. A sign reversal alone does not establish behavioral recovery.
+3. Multi-hop validation. serial.jsonl compares full L20H4 patch, individual and joint boundary restorations, sequential replay with indirect paths open, and direct residual writes into each next receiver's normalization input. Carry the boundary change through L23H8 and L24H23 to MLP26 and MLP27 as separate endpoints. Compare the alternative heads and three fixed layer-matched random paths. The full row contains direct step norms and contrasts. Do not sum single-reset effects.
+4. Layer-balanced prefill retention. pruning.jsonl compares pooled, same, future, first-token attribution, activation norm, hybrid percentile rank and three random rankings. Retain 10/25/50/75/87.5/95 percent rounded separately in each 16- or 32-head layer. Repeat with L0-3 protected. Each mask row includes its batch baseline. Decode normally. Report actual counts from FAMILY_selection.json and results conditional on clean correctness.
+5. Rediscover Locker and Capital separately. On development, take the best pooled sender and best distinct attribution sender with a later preterminal layer available. Scan all downstream sites and freeze the highest and lowest mean signed intermediate-response heads before L31 plus a same-layer control. Inspect the signs before calling a head suppressive. discovery.jsonl tests five doses, clean restores and five sender position groups. by_token uses [receiver position, target, intermediate/answer]. FAMILY_discovery.pt stores test changes [pair, sender, site, contrast] in plan order. tokens_PAIR.pt stores clean donor-minus-source scores [position, site, intermediate/answer] with an extra locker-letter contrast for Locker. These data support comparing depth and concentration across tasks.
+
+### Verify and save
+
+Wait for Report ready and the SHA-256 line in /root/transfer-map.log. The launcher checks unique records per pair, required tensors and ZIP CRC. Download the ZIP before releasing storage.
+
+~~~bash
+d=$(cat /workspace/results/latest-transfer-map.txt)
+tail -10 /root/transfer-map.log
+ls -lh "$d-results.zip"
+sha256sum "$d-results.zip"
+~~~
+
+If only packaging failed after transfer_map_complete, retry without loading the model:
+
+~~~bash
+cd /root/head-jlens-tracing
+d=$(cat /workspace/results/latest-transfer-map.txt)
+.venv/bin/python scripts/runpod/report_transfer_map.py "$d"
+~~~

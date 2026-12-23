@@ -89,6 +89,10 @@ def masks(rank):
 def prune(model,s,x,a,b,ranks,j,write):
     cases=[(label,k,v) for label,rank in ranks.items()
            for k,v in zip((*K,"delete16"),masks(rank))]
+    prune_cases(model,s,x,a,b,cases,j,write)
+
+
+def prune_cases(model,s,x,a,b,cases,j,write):
     for start in range(0,len(cases),12):
         batch=cases[start:start+12]+[("clean",896,torch.ones(896,dtype=torch.bool))]
         mask=torch.stack([v for _,_,v in batch]).to(x.device)

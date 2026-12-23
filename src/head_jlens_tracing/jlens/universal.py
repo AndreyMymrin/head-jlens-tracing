@@ -197,7 +197,7 @@ def main():
     from huggingface_hub.constants import HF_HUB_CACHE
     from ..experiments.compare_three_hop import verify
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256","omega64","semantic","circuits","pathways","parity","localize","subsets","factual","expanded","compensation","internal","citybench","global_scan","crossed","serial","cooperate","value_audit","specificity","recovery","mechanism","sparse_gate","transport","chain","routes"])
+    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256","omega64","semantic","circuits","pathways","parity","localize","subsets","factual","expanded","compensation","internal","citybench","global_scan","crossed","serial","cooperate","value_audit","specificity","recovery","mechanism","sparse_gate","transport","chain","routes","transfer_map"])
     for key in ("run-dir","manifest","corpus"):
         p.add_argument("--"+key,type=Path,required=True)
     p.add_argument("--prompts",type=int,default=2)
@@ -216,7 +216,7 @@ def main():
     args = p.parse_args()
     if args.stage in ("serial","cooperate","value_audit","specificity","recovery","mechanism","sparse_gate","transport","chain","routes") and (not args.panel_run or args.edit_batch<1):
         p.error("Supply --panel-run and a positive edit batch")
-    if args.stage in ("crossed","recovery","mechanism","sparse_gate","transport","chain","routes"):
+    if args.stage in ("crossed","recovery","mechanism","sparse_gate","transport","chain","routes","transfer_map"):
         if args.dim_batch not in (1,2,4,8,16) or min(args.edit_batch,args.per_cell)<1:
             p.error("Use a supported VJP batch and positive edit batch and per-cell")
         args.prompts = 4
@@ -289,6 +289,11 @@ def main():
                     r["heads"]!=(32 if r["kind"]=="delta" else 16) for r in rows):
                 raise RuntimeError("Structural checks failed")
             logging.info("Structural prompt %d/%d passed",j+1,len(pre))
+        if args.stage=="transfer_map":
+            from .transfer_map import run
+            run(model,session,prompts,widths,args,root,status)
+            status("transfer_map_complete")
+            return
         if args.stage=="routes":
             from .routes import run
             run(model,session,prompts,widths,args,root,status)
