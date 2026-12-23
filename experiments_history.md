@@ -947,7 +947,7 @@ Post hoc test on the frozen 128, independent of the current quadrant rankings. P
 | Language | .989 / -.168 | .078 / .459 | -.075 |
 | Continent | .987 / -.206 | .075 / .332 | .218 |
 
-The leave-one-out mean mixes both contexts and concept contrasts. Local K predicts the quantity differentiated and requires measured activation changes. This check does not demonstrate a discovery advantage over attribution baselines, general-purpose control neurons, or accurate downstream behavior prediction. In legs, class and locker the frozen-set C correlations were .149, -.105 and .080 with tiny responses.
+The leave-one-out mean mixes both contexts and concept contrasts. Local K predicts the quantity differentiated and requires measured activation changes. This check does not demonstrate a discovery advantage over attribution baselines, general-purpose control neurons, or accurate downstream behavior prediction. In legs, class and locker the frozen-set C correlations were .729, -.167 and .149 with tiny responses.
 
 ### 5. Matched senders
 
