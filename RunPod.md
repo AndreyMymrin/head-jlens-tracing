@@ -1636,3 +1636,42 @@ python -c 'import json,sys; b=json.load(open(sys.argv[1])); print(b["stats"]); p
 d=$(cat /workspace/results/latest-chain.txt)
 sha256sum "$d-results.zip"
 ```
+
+## 38. Upstream routes, Jacobians, receivers, complement masks and positions
+
+Use the prepared 9B environment (section 28) and the frozen transport files from section 36. One GPU process loads the model once. Do not start a duplicate run.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+bash -n scripts/runpod/routes.sh
+tmux new -ds routes 'bash scripts/runpod/routes.sh >/root/routes.log 2>&1'
+tail -f /root/routes.log
+```
+
+Ctrl+C stops tail only. In another terminal:
+
+```bash
+watch -n 5 '
+d=$(cat /workspace/results/latest-routes.txt)
+echo "$d"
+cat "$d/status.json"
+tail -5 "$d/progress.log"
+wc -l "$d"/*.jsonl 2>/dev/null
+'
+```
+
+Repeat the chain gate first (32/40 test pairs). All eligible geographic pairs get upstream tracing. The costlier scans, pruning and positional interventions use a seeded pilot of 12 correct pairs per passing family, one direction per pair. Development rankings use both-correct development pairs. Read plan.json for exact jobs, axes, sites and position groups. Omega fits use four texts and 16 orthogonal probes per text in vocabulary chunks of 64.
+
+1. upstream.jsonl compares full aligned L20H4 donor replacement, intermediate projection, norm-matched noise and isolated value replay at L23H8. Compare clean restoration of B, the frozen 128 MLP channels, H23, H30 and both. Delta is the change in summed donor minus source answer log likelihood without EOS. Inspect V reconstruction errors. Value replay directly replaces B, so B reset there is a sanity check.
+2. jacobian.jsonl stores exact local VJP contributions per sender token for five candidate edges and random sender/receiver controls. Compare alpha times predicted with actual at -0.125, 0.125, 0.25, 0.5 and 1. Report correlations, signs, errors and receiver ranks separately.
+3. Per-family scan.pt tensors are example by sender by metric by site. Metrics are central directional difference at +/-0.125, half patch and full patch. Only downstream sites including the same-layer MLP are populated. Freeze the union of top three later receivers by development mean absolute derivative and full response separately before and at L31. mediation.jsonl tests clean restoration on this union and available same-layer head controls. Compare to sender-only delta. MLPs have no other same-layer MLP control. The finite difference scan approximates total responses, not direct edges.
+4. pruning.jsonl uses prefill-only masks at every prompt position, retaining all MLPs. Compare frozen Top-16 extended by development semantic ranking, semantic-only, first-token attribution and three layer-count-matched random permutations. Keep 16/32/64/128/256/448/672 or delete 16. Verify clean generations. This tests task retention, not general model quality.
+5. positions.jsonl contains sender-group interventions and per-token receiver changes along pooled, same and future donor-minus-source axes. Compare actual later positions and same-position readouts separately. Alignment is relative within roles. Token spans for animal clues can include multiple words.
+
+Wait for Report ready after the launcher checks counts and ZIP integrity.
+
+```bash
+d=$(cat /workspace/results/latest-routes.txt)
+sha256sum "$d-results.zip"
+```

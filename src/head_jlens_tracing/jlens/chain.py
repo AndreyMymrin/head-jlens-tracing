@@ -96,7 +96,7 @@ def evaluate(model,s,x,answers,axes,cases,j,write):
                 for i,(_,edits,_) in enumerate(batch):
                     for t,v in edits.items():
                         if t[:2]==key:
-                            z[i,:,pos,t[2]]=v.to(z)
+                            z[i,:,slice(0,pos+1) if v.ndim==2 else pos,t[2]]=v.to(z)
                 for t in SITES:
                     if t[:2]==key:
                         seen[t]=z[:,0,pos,t[2]].float().clone()
@@ -117,7 +117,7 @@ def evaluate(model,s,x,answers,axes,cases,j,write):
                         z[i,:,pos,h]=value.to(z)
             return z.reshape_as(y)
         with ExitStack() as stack:
-            for l,k in KEYS:
+            for l,k in KEYS | {t[:2] for _,e,_ in batch for t in e}:
                 if k=="h":
                     handle=mixer(model.layers[l])[0].register_forward_pre_hook(before((l,k)))
                 else:
