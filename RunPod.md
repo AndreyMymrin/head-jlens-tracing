@@ -1879,3 +1879,14 @@ cd /root/head-jlens-tracing
 d=$(cat /workspace/results/latest-trace-study.txt)
 .venv/bin/python scripts/runpod/report_trace_study.py "$d"
 ~~~
+
+### Offline analysis for section 42
+
+Extract the full or compact archive into its own directory. From the repository root, set d to that directory or use the original results on the pod. With NumPy and SciPy installed, run the following without reloading Qwen.
+
+~~~bash
+d=$(cat /workspace/results/latest-trace-study.txt)
+python scripts/runpod/analyze_trace_study.py "$d"
+~~~
+
+The script produces receiver_metrics.csv, generation_metrics.csv and incremental.csv when D qualifies. The last file compares exploratory five-fold logistic predictions grouped by world. Bootstrap intervals condition on fixed predictions. Rank metrics use world means of absolute single-site effects. Read signed generation shifts separately. For equal-answer conditions, donor and source labels coincide. The object-probe benchmark is conditional on the readout at L30H21. Set the local path explicitly if using an extracted archive.

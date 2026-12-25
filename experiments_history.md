@@ -1143,3 +1143,60 @@ Use all clean-valid D and shuffle directions with mode=query (259 donor generati
 | Final prompt L23H6 object contrast change | .110 | .026 | .598 |
 
 These are descriptive scores at different depths and intervention stages, using previously inspected heads. Directions share worlds. This comparison measures neither incremental predictive value over clean margin nor edge discovery. Freeze the hypotheses for new worlds. Compare discovery methods with matched information and verification budgets, break the correlation between object and answer with remapped facts, and validate the selected routes by both blocking and replay.
+
+## 2026-12-25 — Independent semantic tracing, remapping and receiver benchmark
+
+Run [trace-study-9b-20261225T180434Z](results/trace-study-9b-20261225T180434Z-results), fa6d69a, RunPod section 42. One Qwen3.5-9B load on A40, 18:04:37–19:44:53 UTC to model completion, peak allocated 21.88 GiB. Full ZIP SHA-256 9b7f24708b33c7913bcfa4aa9ddcc0660e38e8b5e9f969bcbdb965bec83d8e3e and CRC of all 48 entries verified locally. Counts verified for development 60, transfer 4,024, upstream 7,168, benchmark 128, subspace 5,120, remap 310, circuit 7,168 and 2,012 natural/Query map pairs. Reproduce tables with scripts/runpod/analyze_trace_study.py. The two directions within each world are dependent. The estimates below condition on correct clean answers and selected tasks. Exploratory intervals resample worlds with fixed selections, without multiplicity correction.
+
+### 1. Behavioral gate and internal readouts
+
+Both-correct test worlds out of 128 were A 119, B 105, C 106, D 110, E 118, F 114, G 110, H 114 and remapped R 110. All passed 80%. Development D passed 30/32 and the auxiliary lookup and explicit tasks each passed 32/32. Fresh worlds combine four templates and grouped or shuffled facts. Recheck same-batch clean correctness for generated rows. The clean Query sham retained all valid source answers. Query swaps in D changed to the donor color in 161/219 valid directions (world-weighted bootstrap 67.3–78.6%). Donor span attention exceeded source in 219/219. E, where only color bindings changed, produced zero donor colors in 236 directions.
+
+| Condition | Final pooled contrast | L23H0 positive | L23H9 positive | L23H6 positive | Source answer retained |
+|---|---|---:|---:|---:|---:|
+| B, same object | Letter | 170/209 | 169/209 | 180/209 | 209/209 |
+| C, different objects and same color | Object | 207/212 | 205/212 | 138/212 | 210/212 |
+| F, contents swapped at fixed name, letter and color | Object | 158/228 | 145/228 | 115/228 | 228/228 |
+| G, assignments changed at fixed object | Letter | 154/220 | 150/220 | 145/220 | 216/220 |
+| H, assignments changed at fixed color and name | Object | 193/228 | 191/228 | 126/228 | 226/228 |
+
+Mean L23H0 object shifts for C/F/H were +1.004/+.158/+.485. In F, natural donor versus source contrasts were positive in 228/228 directions for both H0 and H9 across all three lenses. This isolates a readable object contrast from the final answer, while a Query-only swap leaves the original facts and keys in place. Equal labels have zero contrast by construction.
+
+D descriptive AUROC for switching was .825 clean margin, .536 post-edit QK, .854 H0, .820 H9 and .559 H6 object response. Five-fold logistic predictions grouped by world gave .825 with clean margin and QK, .858 adding H0 (paired 95% interval for the gain +.007 to +.061) and .856 adding the triple. Brier score fell from .139 to .127 adding H0. This exploratory check conditions on the fitted folds. H0 is measured after the intervention and later in the network. A comparison with equally late nonsemantic signals is still needed.
+
+### 2. Discovery benchmark
+
+Frozen rankings on development, exhaustive all-position individual clean resets at 349 sites after L19H11 on 32 C and 32 D worlds in both directions. D outcome is the mean absolute change in the first-token donor minus source color margin relative to a donor-Query reference. The alternative C target is absolute change in L30H21 object readout among sites before L30. The direct and BRS rankings use three aligned donor patch tasks on 60 development directions. The combined feature pass took about 28.5 seconds and the full development screen including those sweeps took 1,859 seconds, excluding the shared lens fit. Timings are aggregate wall times.
+
+| Method | D Spearman | D excluding L31 | C object Spearman | D top 3 joint restores /48 |
+|---|---:|---:|---:|---:|
+| Norm | .134 | .099 | .081 | 0 |
+| Activation difference | .219 | .171 | .097 | 17 |
+| Clean pooled | .122 | .082 | .063 | 3 |
+| Pooled response | .140 | .086 | .022 | 41 |
+| Same response | .141 | .087 | .021 | 41 |
+| Future response | .165 | .132 | .068 | 45 |
+| Direct logit approximation | .102 | .039 | -.047 | 29 |
+| Gradient | .608 | .586 | .511 | 35 |
+| Direct patch | .768 | .749 | .730 | 35 |
+| BRS | .354 | .330 | .359 | 45 |
+
+All three semantic response scores ranked L23H0 first. Future placed H9 and H6 at 8 and 27. Its top three were L23H0, L31H14 and L27H6. BRS also restored 45/48. Gradient and direct patch selected all three strongest individual effects, including L31 MLP with mean signed attenuation -1.55. Ranking absolute effects can include opposing components. On the common 48 full-attention heads, D Spearman was .330 attention, .287 QK, .445 QK plus pooled, .507 pooled, .589 activation difference and .979 gradient. Joint success depends on budget and includes terminal heads. No overall semantic ranking advantage. The strongest C object effects were L23H14 and H15 with opposite signed attenuation (-.505 and +.498). This depends on the chosen L30H21 probe and does not establish autonomous compensation.
+
+### 3. Interpretable subspaces and context transfer
+
+Replay of the Query-induced L23H0/H9/H6 changes on clean D inputs switched 17/64. Pooled object projection alone switched 0/64, its complement 16/64, color 8/64, joint concept span 8/64, natural difference projection 11/64 and object-norm-matched noise 0/64. Same and Future object directions each switched 0/64. Removing the pooled object component under the donor Query preserved all 48 switches. Removing the color component restored 29/48 and resetting the triple restored 40/48. Small projected norms can limit sufficiency.
+
+In 62 aligned directions, adding the full D displacement to the clean R triple generated 0 new donor colors, 55 R source answers and 7 original D donor colors. The object-only displacement retained all 62 R source answers. Native R Query swaps across the larger sample switched 157/219. These results do not support a transferable object intervention at this site.
+
+### 4. Upstream token roles
+
+L15H11, L17H5, L15H1 and L15H2 all-position donor patches switched 10/3/42/5 of 64 D directions. For L15H1 the queried name alone gave 29/64 and mean fixed-key QK shift +5.18, versus +7.39 for the whole head. The queried name was exactly offset -14 in all 64 cases. This panel cannot distinguish token identity from a fixed offset. L17H5 at the Query gave +2.21 and 2/64. The tested sender name, letter, object and joint projected edits gave no switches.
+
+### 5. Parallel routes and reconstruction
+
+Query alone switched 48/64. The frozen triple restored 40/48 versus 1/48 for controls. The six earlier heads restored 46/48 versus 1/48. Replaying the six on clean inputs gave 36/64. Joint upstream intervention gave 60/64 versus 0/64 controls, isolated induced Query 50/64 and joint with original Query clamped 34/64. Resetting the triple under that clamp left 4/64. The clean Query alone therefore misses substantial upstream influence.
+
+The development bypass screen selected L23H0, MLP31, L27H4, L27H10, L29H9 and L27H6. The union with the triple has eight sites. Joint restoration left 4/64 donor answers, and replaying the upstream-induced states at this union on clean prompts reproduced 58 of the 60 donor switches, with no extra donor hits. Mean shift was +11.01 versus +14.02 upstream. The union contains a terminal MLP and uses all positions. This is conditional replay of externally supplied states. It does not prove eight independent edges, a minimal circuit or sufficiency for natural reasoning.
+
+Next test the frozen union without MLP31, compare size- and layer-matched alternatives and measure upstream-induced replay at earlier boundaries. Vary the distance from the queried name to the assistant boundary. Benchmark incremental object information against activation differences and gradients at the same receiver, and test H14/H15 opposition on an independent probe and behavioral outcome.

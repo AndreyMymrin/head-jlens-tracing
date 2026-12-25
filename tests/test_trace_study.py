@@ -150,3 +150,18 @@ def test_end_to_end(tmp_path, monkeypatch):
         )
     finally:
         torch.set_num_threads(n)
+
+
+def test_analysis_uses_planned_sites_and_splits_by_world():
+    import numpy as np
+    import pytest
+
+    pytest.importorskip("scipy")
+    report = runpy.run_path(
+        str(Path(__file__).parents[1] / "scripts/runpod/analyze_trace_study.py")
+    )
+    assert report["auc"]([False, True], [1, 1]) == 0.5
+    rows = [{"world": i, "donor_hit": side} for i in range(12) for side in [0, 1]]
+    x = np.array([[v["donor_hit"], 0, 1, 2, 3] for v in rows], dtype=float)
+    assert all(r["auc"] == 1 for r in report["incremental"](rows, x, 10))
+    assert report["cluster"](rows, lambda r: r["donor_hit"]).tolist() == [0.5] * 12
