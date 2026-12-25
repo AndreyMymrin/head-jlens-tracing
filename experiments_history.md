@@ -1185,7 +1185,7 @@ All three semantic response scores ranked L23H0 first. Future placed H9 and H6 a
 
 ### 3. Interpretable subspaces and context transfer
 
-Replay of the Query-induced L23H0/H9/H6 changes on clean D inputs switched 17/64. Pooled object projection alone switched 0/64, its complement 16/64, color 8/64, joint concept span 8/64, natural difference projection 11/64 and object-norm-matched noise 0/64. Same and Future object directions each switched 0/64. Removing the pooled object component under the donor Query preserved all 48 switches. Removing the color component restored 29/48 and resetting the triple restored 40/48. Small projected norms can limit sufficiency.
+**Correction after checking the intervention masks.** Run fa6d69a used L23H0, L23H6 and L27H1 for triple interventions. The three L23 readouts in section 1 are independent of these masks. Replay of the Query-induced mixed-layer changes on clean D inputs switched 17/64. Pooled object projection alone switched 0/64, its complement 16/64, color 8/64, joint concept span 8/64, natural difference projection 11/64 and object-norm-matched noise 0/64. Same and Future object directions each switched 0/64. Removing the pooled object component under the donor Query preserved all 48 switches. Removing the color component restored 29/48 and resetting the triple restored 40/48. Small projected norms can limit sufficiency.
 
 In 62 aligned directions, adding the full D displacement to the clean R triple generated 0 new donor colors, 55 R source answers and 7 original D donor colors. The object-only displacement retained all 62 R source answers. Native R Query swaps across the larger sample switched 157/219. These results do not support a transferable object intervention at this site.
 
@@ -1195,8 +1195,24 @@ L15H11, L17H5, L15H1 and L15H2 all-position donor patches switched 10/3/42/5 of 
 
 ### 5. Parallel routes and reconstruction
 
-Query alone switched 48/64. The frozen triple restored 40/48 versus 1/48 for controls. The six earlier heads restored 46/48 versus 1/48. Replaying the six on clean inputs gave 36/64. Joint upstream intervention gave 60/64 versus 0/64 controls, isolated induced Query 50/64 and joint with original Query clamped 34/64. Resetting the triple under that clamp left 4/64. The clean Query alone therefore misses substantial upstream influence.
+Query alone switched 48/64. The actual mixed triple (L23H0, L23H6, L27H1) restored 40/48 versus 1/48 for L23H2, L23H7, L27H4. The six earlier heads restored 46/48 versus 1/48. Replaying the six on clean inputs gave 36/64. Joint upstream intervention gave 60/64 versus 0/64 controls, isolated induced Query 50/64 and joint with original Query clamped 34/64. Resetting the triple under that clamp left 4/64. The clean Query alone therefore misses substantial upstream influence.
 
-The development bypass screen selected L23H0, MLP31, L27H4, L27H10, L29H9 and L27H6. The union with the triple has eight sites. Joint restoration left 4/64 donor answers, and replaying the upstream-induced states at this union on clean prompts reproduced 58 of the 60 donor switches, with no extra donor hits. Mean shift was +11.01 versus +14.02 upstream. The union contains a terminal MLP and uses all positions. This is conditional replay of externally supplied states. It does not prove eight independent edges, a minimal circuit or sufficiency for natural reasoning.
+The development bypass screen selected L23H0, MLP31, L27H4, L27H10, L29H9 and L27H6. The union with the mixed triple has eight sites, including L27H1 and excluding L23H9. Joint restoration left 4/64 donor answers, and replaying the upstream-induced states at this union on clean prompts reproduced 58 of the 60 donor switches, with no extra donor hits. Mean shift was +11.01 versus +14.02 upstream. The union contains a terminal MLP and uses all positions. This is conditional replay of externally supplied states. It does not prove eight independent edges, a minimal circuit or sufficiency for natural reasoning.
 
 Next test the frozen union without MLP31, compare size- and layer-matched alternatives and measure upstream-induced replay at earlier boundaries. Vary the distance from the queried name to the assistant boundary. Benchmark incremental object information against activation differences and gradients at the same receiver, and test H14/H15 opposition on an independent probe and behavioral outcome.
+
+## Audit of trace-study-9b-20261225T180434Z and planned role study
+
+**Correction to the previous interpretation.** In fa6d69a the intervention code indexed DOWN at 0, 2 and 3. With the actual recorded order this gives L23H0, L23H6 and L27H1. The matched controls were L23H2, L23H7 and L27H4. In the saved circuit.jsonl, triple_2 suppressed the readout change at L23H6 and triple_4 at L27H1, while the change at H9 remained. The 40/48 restoration, triple projection tests, cross-context replay and 58/60 union replay therefore concern the mixed group or its union. They do not confirm the post hoc 33/35 for the all-L23 triple from query-study (mask 7). The mixed group was 27/35 there (mask 13). The isolated H0/H9 readouts, six-head tests and independent development rankings retain their original identities. No archived results were overwritten. Future trace runs use explicit site tuples and record intervention identities separately from readout order.
+
+### Prepared locally, GPU execution pending — RunPod section 43
+
+The focus is interpreting a component's role with controlled semantic contrasts and testing which of those contrasts support causal interventions. Overall head-ranking performance is secondary. The CPU smoke test uses a synthetic network and cannot supply empirical claims about Qwen.
+
+1. Compare the historical and intended triples and their unions on the same worlds. Measure replay and clean resets without MLP31 and then without L29, with matched controls. Test MLP31 alone and distinguish upstream-induced replay from Query-only recovery.
+2. On L23H0/H9/H6 compare semantic axes, the object vocabulary span, development object and color SVD subspaces, natural differences and gradients under matched controls, signed doses, removal and D-to-R transfer.
+3. Move the queried name relative to the Query boundary and compare L15H1 and L17H5 at the name, -14, Query and other positions, with controls and Query clamping.
+4. Test whether signed concept responses distinguish the field changed in G/F/E on held-out paired worlds. Use the same alternatives even for unchanged fields, report fixed-head results first, then compare equal head budgets at the same token and depth. Evaluate behavioral restoration separately.
+5. Test whether L23H14/H15 have opposing effects under independent resets, replay and graded changes on two downstream heads and a natural activation reference. Treat behavioral recovery as a separate question.
+
+No RunPod run or new model results are recorded in this entry.

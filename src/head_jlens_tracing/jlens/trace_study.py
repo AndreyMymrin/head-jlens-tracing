@@ -177,6 +177,8 @@ def run(model, s, prompts, widths, args, root, status):
             **plan,
             words=words,
             sites=scan.SITES,
+            intervention_triple=edits.TRIPLE,
+            matched_triple=edits.MATCH,
             up=data.UP,
             bypass=scan.BYPASS,
             read=q.READ,

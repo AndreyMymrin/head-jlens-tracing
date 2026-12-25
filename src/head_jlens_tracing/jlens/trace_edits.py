@@ -8,8 +8,8 @@ from .crossed_patch import project
 from .query_grad import CONTROLS, DOWN
 from .trace_data import CTRL, UP
 
-TRIPLE = [DOWN[i] for i in (0, 2, 3)]
-MATCH = [CONTROLS[i] for i in (0, 2, 3)]
+TRIPLE = [(23, "h", h) for h in (0, 9, 6)]
+MATCH = [(23, "h", h) for h in (2, 3, 7)]
 
 
 def upstream(a, natural, axes):

@@ -1859,7 +1859,7 @@ Behavior uses 3,008 prompts. Each A-H and R condition has 32 development and 128
 
 1. transfer.jsonl records the normalized L19H11 Query swap at suffix index 4 and unchanged Query sham. A-D change the queried name and successively the locker, object and color. E changes color facts. F swaps contents at fixed name, locker and color. G and H change assignments, preserving the object only in G. R uses the D worlds with two new colors. Only interpret directional QK when the queried locker differs. Equal-answer conditions measure retention and use a foil margin. In generated rows semantic axes are [plan.read site, Query or last prompt position, name/letter/object/color], signed pooled donor minus source shifts. Identical labels give structural zeros. maps_*.pt stores each source's natural and Query changes as [2,349,3,4,3] in FP16, ordered by plan.sites, pooled/same/future, field, then final value/signed maximum absolute value/peak position.
 2. development.jsonl and selection.json freeze receiver scores before any test interventions. Use absolute peak object response over all positions, gradient times change, direct logit approximation, clean score, norm and difference. QK, attention and standardized QK plus pooled change use the 48 full-attention heads only. Restrict competing rankings to this same pool. BRS uses standardized absolute donor patch effects on lookup plus implicit minus explicit among common qualified development pairs. benchmark.jsonl records exhaustive single-site clean resets under the donor Query. Use D for the color margin and C/D for the L30H21 object probe, restricting the latter to strictly earlier sites. Compare joint top 1/3/8/18/35 resets in circuit.jsonl.
-3. subspace.jsonl compares replay on clean inputs with removal under Query edits. Prefixes 0/1/2/3 denote L23H0/H9/H6/joint. The activation baseline projects onto the natural donor difference at each token. remap.jsonl replays D displacements in aligned R worlds with new color bindings. Evaluate against the R donor color.
+3. subspace.jsonl compares replay on clean inputs with removal under Query edits. Prefixes 0/1/2/3 denote L23H0/H9/H6/joint in corrected runs. Historical run fa6d69a used L23H0/L23H6/L27H1/joint for edits. See the intervention_triple and matched_triple fields in new plans. The readout order is separate. The activation baseline projects onto the natural donor difference at each token. remap.jsonl replays D displacements in aligned R worlds with new color bindings. Evaluate against the R donor color.
 4. upstream.jsonl records frozen senders in plan.up order, per-position groups, semantic projections and layer controls on D. Other A-H conditions use all-position and control patches. fixed_shift holds clean keys fixed, qk_shift uses recomputed keys. Inspect plan.locations before interpreting offsets.
 5. circuit.jsonl tests all subsets of the L23 triple and controls, upstream leave-one-out, Query clamp, bypass ranking, replay, joint recovery and downstream complements. Bypass scores use pooled object responses with the Query clamped. Whole-site interventions can include multiple paths. Complement tests concern induced changes downstream of the Query, not whole-model pruning.
 
@@ -1890,3 +1890,76 @@ python scripts/runpod/analyze_trace_study.py "$d"
 ~~~
 
 The script produces receiver_metrics.csv, generation_metrics.csv and incremental.csv when D qualifies. The last file compares exploratory five-fold logistic predictions grouped by world. Bootstrap intervals condition on fixed predictions. Rank metrics use world means of absolute single-site effects. Read signed generation shifts separately. For equal-answer conditions, donor and source labels coincide. The object-probe benchmark is conditional on the readout at L30H21. Set the local path explicitly if using an extracted archive.
+
+## 43. Semantic roles, preterminal replay and within-layer opposition
+
+Prepared for a future run on Qwen3.5-9B. Use section 28 for the offline environment and cached weights. No earlier experiment directory is needed. Stop any resident model before launch. All five experiments run in one process, with a single checkpoint load, one behavioral panel and one fit of the pooled, Same and Future readouts. Packaging runs separately on CPU.
+
+### Launch once on the pod
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only &&
+bash -n scripts/runpod/role_study.sh &&
+tmux new-session -d -s role-study 'bash scripts/runpod/role_study.sh >/root/role-study.log 2>&1'
+tail -F /root/role-study.log
+~~~
+
+Ctrl+C stops the log viewer only. In a second terminal, monitor the current working directory and task counts. The counts refer to different interventions per direction, so individual test jobs have different costs.
+
+~~~bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-role-study.txt)
+echo "$d"
+cat "$d/status.json"
+tail -4 "$d/progress.log"
+wc -l "$d"/*.jsonl 2>/dev/null
+nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv
+'
+~~~
+
+After behavior.json and plan.json appear, inspect gates and sample counts.
+
+~~~bash
+cd /root/head-jlens-tracing
+d=$(cat /workspace/results/latest-role-study.txt)
+.venv/bin/python - "$d" <<'PY'
+import json, pathlib, sys
+p = json.loads((pathlib.Path(sys.argv[1]) / "plan.json").read_bytes())
+for name, row in p["stats"].items():
+    print(name, row["correct"], "/", row["n"], "PASS" if row["passed"] else "FAIL")
+print("Worlds per analysis", {k:len(v) for k,v in p["worlds"].items()})
+PY
+~~~
+
+### Design and output
+
+The main question is whether named concept responses explain what changes in a component. Discovery ranking is secondary. Use 3,200 prompts, 32 development and 128 fresh test worlds per condition, both directions, deterministic generation and no explicit thinking. A family requires at least 80% both-correct test pairs. Only solved pairs advance. The intensive samples use up to 32 worlds each. Matched analyses intersect eligible worlds before sampling. The D sample is chosen independently of R success. Check plan.json for actual groups and test jobs, selection.json for development-only fits, and basis.pt for the empirical axes. Missing eligibility can skip individual tests. A skipped test has no effect estimate.
+
+1. **Preterminal validation.** boundary.jsonl compares joint upstream donor intervention with all-position reset and replay, stopping the selected set at L23, L27, L29 or including MLP31. The rest of the model continues to run. Compare each boundary with layer-matched heads, MLP31 alone and the historical group. The all-sites control retains MLP31. replicate.jsonl measures every nonempty reset subset and joint replay under the L19H11 Query swap for the intended triple L23H0/H9/H6, the historical mixed group L23H0/L23H6/L27H1 and both control groups. Their masks use least significant bit first. Check replicate_paired.csv for the direct comparison.
+2. **Semantic versus causal subspaces.** spaces.jsonl uses the intended L23 triple. Apply or subtract signed doses -1, 0.5, 1 and 1.5 of the Query-induced change projected onto each tested space. Clean and Query provide zero-dose references. Compare the object contrast, complement, centered eight-object span, color contrast, natural difference, gradient and rank-at-most-four SVD bases fitted on development F and E suffix differences. norms.csv records displacement energy and BF16 rounding. Random controls match each token and head norm. Full-norm rescaling and extrapolation can move off distribution. remap.jsonl transfers D edits to aligned R with two new colors. The R Query is a positive control.
+3. **Position dependence.** position.jsonl moves a neutral sentence from before to after the same question in two length conditions. Inspect actual name offsets in plan.locations. Compare the queried name, old offset -14, Query position, other question tokens and all positions for L15H1 and L17H5. Include layer controls and clean Query clamps. position_paired.csv reports the back minus front change in the gap between the anchor and comparison position. Moving text may affect context as well as distance.
+4. **Semantic interpretation.** G, F and E change the locker, object and color respectively. Use the same oriented alternatives from the corresponding D world for every field, including unchanged fields. features.jsonl records natural changes for G/F/E and induced Query changes for D, at the Query and final token, for all 16 L23 heads. Columns are three signed letter/object/color responses per pooled, Same and Future lens, followed by activation difference norm, absolute gradient attribution and centered QK change. roles.csv is the direct interpretation check. identification.csv tests three-way classification by standardized nearest development centroids on held-out worlds. Start with the fixed L23H0/H9/H6 group (frozen) and compare single-channel controls with single-channel object scores. The all variant supplies all three lens axes. This test predicts which field changed in a controlled pair. It cannot establish causal use or exclude sensitivity to fact location. matched.jsonl measures single-position clean restoration for every head and development top 1 and 3 at identical positions. Gradient attribution uses the D color contrast. Report it as answer informed.
+5. **Opposition.** opposition.jsonl tests individual and joint clean resets, replay and dose changes for L23H14/H15 and L23H2/H3 controls in C (same answer) and D (changed answer). L30H21 and L27H6 are measured along pooled, Same, Future and natural donor displacement axes at the final prompt token. opposition_paired.csv reports opposite signs, the prespecified negative/positive order and joint minus summed individual attenuation. Parallel heads cannot directly respond to each other's same-layer writes. Opposite signs alone do not establish Hydra recovery.
+
+CSV attenuation uses the stage-specific reference minus the edited response. Reference jobs are joint for boundary, native_query for remap, query_swap for position and query for the remaining generated tests. Restore and replay counts are conditional on reference donor hits. Use answer retention for C, where both answers coincide and the margin uses a foil. The paired summaries require valid same-batch clean rows. Percentile intervals resample worlds with fixed candidate selections. Raw JSONL files retain clean failures.
+
+### Verify and save
+
+Wait for role_study_complete, check SKIPPED messages and wait for Report ready and the SHA-256 line. Copy the ZIP off the pod before releasing storage.
+
+~~~bash
+d=$(cat /workspace/results/latest-role-study.txt)
+cat "$d/status.json"
+tail -15 /root/role-study.log
+sha256sum "$d-results.zip"
+~~~
+
+If only the report failed after role_study_complete, rebuild it without loading the checkpoint.
+
+~~~bash
+cd /root/head-jlens-tracing
+d=$(cat /workspace/results/latest-role-study.txt)
+.venv/bin/python scripts/runpod/report_role_study.py "$d" &&
+sha256sum "$d-results.zip"
+~~~
