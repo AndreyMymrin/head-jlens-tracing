@@ -1731,3 +1731,52 @@ cd /root/head-jlens-tracing
 d=$(cat /workspace/results/latest-transfer-map.txt)
 .venv/bin/python scripts/runpod/report_transfer_map.py "$d"
 ~~~
+
+## 40. Locker L19H11 replication, decomposition, mediation and independent MLP controls
+
+Use the prepared A40 environment from section 28 with no resident worker. The pinned 9B cache, manifest and corpus are required. No previous results directory is needed. One model load serves the full suite. Do not start a second session while the first is running.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only &&
+bash -n scripts/runpod/locker_study.sh &&
+tmux new-session -d -s locker-study 'bash scripts/runpod/locker_study.sh >/root/locker-study.log 2>&1'
+tail -F /root/locker-study.log
+~~~
+
+Ctrl+C only stops tail. In another terminal:
+
+~~~bash
+watch -n 5 '
+d=$(cat /workspace/results/latest-locker-study.txt)
+echo "$d"
+cat "$d/status.json"
+tail -4 "$d/progress.log"
+wc -l "$d"/*.jsonl 2>/dev/null
+nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv
+'
+~~~
+
+Read behavior.json for all 904 prompts. Both greedy answers must be correct in at least 80% of test pairs per family. Only qualified pairs advance. Stage test counts directions, not independent samples. Use plan.json for actual denominators, group by pair for uncertainty, and check matched clean generation. Each Locker batch includes two clean controls. Delta measures the first-token target versus source logit contrast combining lower and title case. Use generated colors as the primary outcome. For identical answers target is a foil. Report retention rather than donor hits in those cases.
+
+1. replication.jsonl tests L19H11 full, suffix excluding the final token, final token alone, L23H0 and three fixed same-layer suffix controls. Sizes 3/4/5 each have 12 development and 80 test pairs across four templates. Evaluate both directions.
+2. concepts.jsonl compares projected and complementary suffix changes for name, letter, object and color against joint projection and norm-matched random. Each control family has 32 test pairs. A changes name, B name and locker, C name through object, D all four, E only the queried color by swapping two color facts. D uses the deep subset below. Scores are [read site, suffix mean or final, source and donor for each field]. Identical labels share a direction. The projections can overlap.
+3. Up to eight aligned D pairs per qualifying size are sampled with seed 1911. attention.jsonl tests each suffix token alone and omitted, post-RoPE query, key, pattern, value, gate, QKV and full reconstructed changes, plus four individual value sources ranked by change norm. trace_SOURCE.pt stores QK, causal weights, per-key gated value contributions and their J projections, gate, native output and reconstruction errors. Verify residual errors before interpreting replay. Query tokens index the chat positions. Key tokens index the entire prompt.
+4. Development scans rank downstream sites by mean peak absolute object or color response. Freeze L23H0 plus 12 heads and six MLPs before L31, then order by mean reduction in donor margin after clean restoration. See development.jsonl and receivers.json. Test individual and cumulative all-position restorations at 1/2/4/8/12, controls, head and MLP sets, and last-token versus full L23H0 restoration. The scan tensor includes L31 and has shape [position, site, four semantic changes plus norm]. Cumulative tests search a fixed ordering and do not certify global minimality.
+5. suppression.jsonl uses 16 city pairs per relation (capital, continent, ISO alpha-2). Cities differ from the preceding panels, countries can recur. Compare frozen L23 channel prefixes 32/64/128, three random sets, three sets matched to absolute clean boundary activation within each example, all boundary channels and native. Subtract the alpha-zero score in each condition. Compare batch sizes four and eight, local VJP slopes and teacher-forced full-answer log likelihood shifts. Each relation has its own gate.
+
+Wait for Report ready and check for SKIPPED lines. Verify and save the archive before releasing the volume.
+
+~~~bash
+d=$(cat /workspace/results/latest-locker-study.txt)
+tail -12 /root/locker-study.log
+sha256sum "$d-results.zip"
+~~~
+
+After locker_study_complete, retry packaging alone if necessary:
+
+~~~bash
+cd /root/head-jlens-tracing
+d=$(cat /workspace/results/latest-locker-study.txt)
+.venv/bin/python scripts/runpod/report_locker_study.py "$d"
+~~~
