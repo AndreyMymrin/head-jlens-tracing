@@ -1780,3 +1780,52 @@ cd /root/head-jlens-tracing
 d=$(cat /workspace/results/latest-locker-study.txt)
 .venv/bin/python scripts/runpod/report_locker_study.py "$d"
 ~~~
+
+## 41. Frozen query position, upstream QK-J, matched scenes and receiver coalitions
+
+Use the offline 9B environment in section 28. No resident worker or previous output directory is needed. One model process shares the same projected lens bank and model across five experiments.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only &&
+bash -n scripts/runpod/query_study.sh &&
+tmux new-session -d -s query-study 'bash scripts/runpod/query_study.sh >/root/query-study.log 2>&1'
+tail -F /root/query-study.log
+~~~
+
+Ctrl+C stops tail only. In a second terminal:
+
+~~~bash
+watch -n 5 '
+d=$(cat /workspace/results/latest-query-study.txt)
+echo "$d"
+cat "$d/status.json"
+tail -4 "$d/progress.log"
+wc -l "$d"/*.jsonl 2>/dev/null
+nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv
+'
+~~~
+
+Read behavior.json for the 832 prompts. All scenes have three lockers. Each family must reach 80% both-correct test pairs. Only both-correct pairs advance. Analyze both directions clustered by world. Use matched clean-correct generations as the primary denominator. For A/B/C report retention, not donor hits. The margin is the first-token logit contrast of donor versus source color (lower and title case). Equal answers use a foil. Check clean and sham differences. Semantic tensors contain shifts at each read site, with position 4, suffix mean and last token along the source and donor axes for name, letter, object and color. See plan.json for exact ordering and token offsets.
+
+1. Replication uses two held-out D families (128 scenes with facts grouped by relation, 64 fully shuffled). Freeze L19H11 and zero-based suffix index 4, the newline after assistant. Swap normalized Query before rotary embedding at that token only. Compare clean Query, head output there, suffix, suffix except that token, full output, all-position restoration of six receivers and layer-matched controls. Keys, values and gate remain native under query-only edits.
+2. For each D family use 16 development pairs before filtering. Score donor versus source object tokens in the respective locker facts, using scaled post-RoPE QK differences. Also save attention mass for both whole facts. dev_gradients.pt and grad_SOURCE.pt store [total or fixed-key derivative, token, upstream head, metric]. Metrics are gradient dotted with aligned donor change, gradient norm and four cosines to pooled concept contrasts. selection.json freezes four senders by mean signed fixed-key directional effect on development plus layer-matched controls. upstream.jsonl includes actual full and projected upstream edits and clean Query clamps.
+3. Worlds 37201–37248 share assignments, order, templates and distractors across A–E except the manipulated facts. A changes the queried name, B also changes the locker, C also changes the object, D changes all fields and E swaps color facts with a fixed query. Restrict direct comparisons to common eligible worlds. concepts.jsonl tests single and joint output projections and removal of individual projections at index 4.
+4. Up to 12 eligible scenes per D family enter the intensive tests in both directions (seed 812). game.jsonl covers all 64 clean restoration masks under donor Query, separately for six frozen heads and six controls. Bits follow plan.sites after L19H11 or plan.controls, least significant first. summary.jsonl gives exact Shapley values of margin attenuation, pair interactions and inclusion-minimal masks returning the source. Condition restoration claims on successful switches. A mask is a joint intervention and does not identify a direct edge.
+5. Test joint upstream edits with clean Query, L19H11 output or six-head restoration in upstream.jsonl. In chain.jsonl isolate the resulting Query and replay it on a clean prompt with or without the receiver group. Compare behavioral, QK and downstream semantic changes.
+
+Check for Report ready, SKIPPED lines and the digest before releasing storage.
+
+~~~bash
+d=$(cat /workspace/results/latest-query-study.txt)
+tail -12 /root/query-study.log
+sha256sum "$d-results.zip"
+~~~
+
+If only packaging failed after query_study_complete, retry without loading weights:
+
+~~~bash
+cd /root/head-jlens-tracing
+d=$(cat /workspace/results/latest-query-study.txt)
+.venv/bin/python scripts/runpod/report_query_study.py "$d"
+~~~
