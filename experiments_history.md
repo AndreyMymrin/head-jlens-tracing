@@ -1071,3 +1071,44 @@ Across 31 geographic pairs mean initial L23H8 to L24H23 country slope changed fr
 ### Next decisions
 
 Freeze suffix index 4 and jointly test query-only editing there. Repeat D and E at the same size, repair A/B/C task clarity and repeat the gate on fresh scenes. Trace upstream query formation, compare relevant versus distractor fact positions, and validate frozen multi-position receivers with matched controls before calling the route a circuit.
+
+## 2026-12-25 — Frozen Query transfer, QK-J screening and receiver coalitions
+
+Run `query-study-9b-20261225T165905Z`, code 88d6fae, section 41. One Qwen3.5-9B load on A40, about 29 minutes, peak allocation 21.88 GiB. Verified 65 ZIP entries and SHA-256 3aaae6f7538b24fe8d6cf35114e84ea81e78eafb61c7256f9bd4937c05f33c4d. Counts matched for development 58, replication 6624, concepts 4660, game 6144, summary 96, upstream 1440 and chain 144.
+
+All three-locker families passed the 80% both-correct test gate. D passed 122/128 grouped and 60/64 shuffled. A/B/C/E passed 48/43/47/48 of 48. Development used 15 grouped and 14 shuffled D scenes. Evaluate both directions, cluster by scene and restrict to valid same-batch clean outputs. One grouped D direction (pair 74) failed that check in replication. Accuracy is conditional on solved prompts. The behavioral margin uses first-token color logits.
+
+### 1. Query-only and receiver replication
+
+| Generated donor color | Grouped D (243) | Shuffled D (120) |
+|---|---:|---:|
+| Full L19H11 | 217 | 104 |
+| Chat suffix | 210 | 100 |
+| Suffix without index 4 | 0 | 1 |
+| Head output at index 4 | 176 | 83 |
+| Query only at index 4 | 175 | 84 |
+| Query plus six clean heads | 1 | 1 |
+| Query plus six clean controls | 169 | 81 |
+| Clean Query sham | 0 | 0 |
+
+Index 4 was fixed as the newline following assistant. Normalized Query transfer before RoPE switched 259/363 (71.3%, descriptive 95% scene bootstrap 67.0–75.8%, 5000 draws, seed 2512). Both directions switched in 88 scenes. Mean donor minus source object-token QK preference moved from -5.57 to +5.56. Mean attention mass on the source locker-to-object fact fell from .486 to .007 and on the donor fact increased from .006 to .506. Donor span mass exceeded source in 363/363 after editing. Object-token score preference was positive in 361/363. The attention change alone did not guarantee the donor answer.
+
+Among 259 switches, all-position restoration of the frozen six returned the original answer in 257 (99.2%, bootstrap 98.0–100%), against 11/259 with six controls. Two still produced donor after the selected reset. These interventions can overwrite multiple routes, including computations outside the proposed chain.
+
+### 2. QK-J discovery
+
+Frozen-key directional ranking used development pairs only, over every head before L19. In the 48 detailed test directions, L15H11, L17H5, L15H1 and L15H2 individually changed QK preference by +3.01/+2.98/+5.92/+1.54 and switched 12/3/27/1 answers. Test Pearson correlations of predicted and actual score changes were .51/.50/.18/.86. The top-ranked head was not the strongest causal sender. L17H5 peaked at the query position on 48/48. Three L15 heads often peaked 14 tokens earlier. Mean signed cosines with pooled contrasts at peak were small (absolute means below .025). Individual projected name, letter and object edits of the four senders produced no switches. Screen utility comes from the QK gradient here. A comparative advantage of J-lens directions remains unestablished.
+
+### 3. Matched concepts
+
+42 matched worlds (84 directions) passed all five A–E conditions. Query transfer kept the answer on 83/84 A, 84/84 B and 84/84 C. B and C changed mean QK preference by +6.63 and +10.72 despite the shared answer. D switched 61/84. E switched 0/84 when the prompt changed only the color binding at fixed query. In A the two target spans coincide. In E the second span is a distractor, not a second queried locker, so exclude both from directional object-preference comparisons. Neither test identifies a unique encoded variable. On the broader D projection sample, Query switched 70/94, the joint name/letter/object/color output span switched 0/94 and removing individual projections retained 64–69 switches. Control intervention norms before drawing a representation-level conclusion.
+
+### 4. All subsets of the six heads
+
+Two 64-mask games on each of 48 directions from 24 scenes. On 35 initially switched cases the smallest successful subset sizes 1/2/3/4/none occurred 17/10/6/1/1 times. Mean Shapley attenuation of donor margin in L23H0, L23H9, L23H6, L27H1, L29H3, L30H21 order was 1.78/1.22/.51/.81/.24/.31. The L23H0 + L23H9 interaction was +.59, L23H0 + L27H1 was -.51. These are intervention interactions, not directed edges. L23H0 alone restored 14/35, H0+H9 27/35 and H0+H9+H6 33/35. All six restored 34/35. Controls restored 3/35 jointly. The three-head result is post hoc and needs fresh confirmation.
+
+### 5. End-to-end intervention
+
+Joint upstream replacement shifted QK by +10.03 and switched 42/48, versus 1/48 for controls. Holding the original Query at index 4 reduced QK shift to +.026 but left 25/48 donor answers. Restoring L19H11 output at the position left 23/48. Restoring the six downstream heads left 2/48 versus 42/48 with controls. Isolated replay of the induced Query on clean prompts switched 34/48. Six-head restoration reduced this to 2/48, controls to 31/48. This supports a causal Query route and additional paths under joint intervention.
+
+Next freeze the L23 triple and test against matched subsets, isolate L15H1 at the early peak versus L17H5 at the Query position, localize the remaining donor shift under a clean Query clamp, and compare QK-only with semantic and attribution rankings on new scenes.
