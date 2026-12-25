@@ -1043,3 +1043,31 @@ Capital pooled selected L29H23 and attribution selected L23H8. Full L23H8 gave D
 ### Next decisions
 
 Replicate L19H11 on independent bidirectional Locker scenes, varying letter, object and color separately. Resolve suffix tokens and attention/value contributions. Restore L23H0 across positions and jointly with other development-selected receivers. Replicate frozen-channel slope changes on new entities with matched channel sets and fixed batch geometry. Keep attribution and norm baselines and compare protected masks at equal total counts.
+
+## 2026-12-25 — L19H11 routing, all-position mediation and independent sparse clamps
+
+Run `locker-study-9b-20261225T163131Z`, bc4c2f8, section 40. One A40 model load, about 16 minutes, peak allocated 21.95 GiB. Verified SHA-256, CRC and record counts (1,288 replication, 680 concepts, 432 attention, 432 mediation, 160 development and 341 suppression). Results below count directions unless explicitly counted by scene. The two directions share facts.
+
+### Gate and replication
+
+Among 904 prompts the both-correct test counts were 66/80, 57/80 and 63/80 for sizes 3, 4 and 5, 19/32, 19/32, 23/32 and 26/32 for A/B/C/E, and 8/16, 15/16 and 16/16 for capital, continent and ISO-2. Only size 3, E, continent and ISO-2 met 80%. Eight correct size-3 development pairs supported receiver selection. Size-4 failure limits comparison with the earlier 11/11 pilot. Several capital errors returned the country.
+
+On 66 eligible size-3 D scenes, full L19H11 switched 106/132 directions (42/66 both ways), suffix 95/132 (34/66 both ways), boundary 0/132, L23H0 suffix 14/132 and three same-layer controls 0/0/1 hits respectively. All matched replication clean generations were correct. Suffix switch rates ranged from 61% to 83% across templates. Mean first-token color margin shifts were +6.03 full and +5.68 suffix. On the 26 size-4 E scenes, which swap two color facts, full and suffix both switched 0/52. The contrast between D and E also varies scene size. No within-size identification of name, locker, object or color is possible in this run.
+
+### Concept and attention tests
+
+On eight aligned D scenes (16 directions), individual name, locker, object or color projections and their joint span each switched 0/16. Removing any individual projection retained 12/16 switches. The same projections gave no switches on E. Small projected interventions need norm controls before concluding absence of encoding. Across all 132 D directions, the L19H11 suffix patch shifted mean final L23H0 letter/object/color contrasts by +1.00/+2.62/+4.79.
+
+Of eight suffix tokens, only zero-based index 4 (newline after assistant and before the opening think tag) alone gave 12/16 switches. Omitting it gave zero. Query-only and pattern-only replay each gave 12/16, key, value and gate individually zero. The reconstructed full change gave 12/16 and QKV gave 13/16. At index 4 median relative change reconstruction error was 1.4%, maximum 3.6%. Across all positions median was 5.7%, maximum 65.6%. At index 4 the largest attention weight targeted the relevant locker-to-object sentence in 12/16 prompts (nine object tokens and three trailing periods), the assignment in two and the color fact in two. This supports a role in query-dependent routing. Token and query interventions were separate tests. The critical position was selected retrospectively.
+
+### Distributed restoration
+
+Starting with the L19H11 suffix patch, restoring L23H0 at the last token kept 12 donor hits, and at all positions kept 10. Restoring the first 1/2/4/8/12 ranked components at all positions left 10/8/2/0/1 hits. Eight controls left 12, twelve controls left five. The six selected heads alone (L23H0, L27H1, L23H9, L23H6, L29H3, L30H21) restored source answers in 16/16, including the 12 switched cases. Six MLPs alone left seven donor hits. Restoration need not be monotonic. These data establish neither a minimal set nor six direct edges. Freeze the head group and compare matched head-only controls on fresh pairs.
+
+### Independent suppression
+
+Across 31 geographic pairs mean initial L23H8 to L24H23 country slope changed from -.421 to +.641/1.192/1.410 for frozen 32/64/128 channels, versus +1.508 for all L23 boundary channels. Three random groups averaged near -.42 and three absolute-activation-matched groups near -.40. Top128 increased the slope on 28/31 versus native and 26/31 versus mean matched. Continent changed from +.058 to +1.508 and ISO-2 from -.871 to +1.318. Scores varied by up to .430 across batch sizes. Mean full-dose behavioral shift was 6.337 native and 6.409 Top128. Local opposition generalizes more clearly than a universal sign reversal or behavioral compensation.
+
+### Next decisions
+
+Freeze suffix index 4 and jointly test query-only editing there. Repeat D and E at the same size, repair A/B/C task clarity and repeat the gate on fresh scenes. Trace upstream query formation, compare relevant versus distractor fact positions, and validate frozen multi-position receivers with matched controls before calling the route a circuit.
