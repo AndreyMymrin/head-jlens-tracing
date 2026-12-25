@@ -1112,3 +1112,34 @@ Two 64-mask games on each of 48 directions from 24 scenes. On 35 initially switc
 Joint upstream replacement shifted QK by +10.03 and switched 42/48, versus 1/48 for controls. Holding the original Query at index 4 reduced QK shift to +.026 but left 25/48 donor answers. Restoring L19H11 output at the position left 23/48. Restoring the six downstream heads left 2/48 versus 42/48 with controls. Isolated replay of the induced Query on clean prompts switched 34/48. Six-head restoration reduced this to 2/48, controls to 31/48. This supports a causal Query route and additional paths under joint intervention.
 
 Next freeze the L23 triple and test against matched subsets, isolate L15H1 at the early peak versus L17H5 at the Query position, localize the remaining donor shift under a clean Query clamp, and compare QK-only with semantic and attribution rankings on new scenes.
+
+## Research focus and retrospective analysis of the 2026-12-25 Query study
+
+The primary question is whether changes in concept readouts can guide discovery of causal interactions between components at specific positions. The hypothesis is that semantic responses to a controlled perturbation help identify which receiver carries which intermediate variable, beyond routing or answer sensitivity alone. Test this using independent interventions and generated answers. Sparsity, alternative routes and compensation are follow-up properties of validated circuits. Balanced prefill mask performance does not establish minimal circuit size.
+
+Keep the evidence streams separate. On 4B, the preferred site in L27H11 varied by prompt template. On 9B geography, Future and direct patching both prioritized L23H8 in Citybench. Sparse L23 MLP channels opposed the local L24 response, but serial replay did not account for the behavioral effect. On 9B Locker, attribution independently selected L19H11 and pooled J selected L23H0. The upstream ranking used the QK gradient. The six-head clean reset was highly effective, but that test used whole outputs at every position. None of these results establishes a discovery advantage for a lens.
+
+### Post hoc readout check with a fixed answer
+
+Reused query-study-9b-20261225T165905Z-results/replication.jsonl. Filter mode=query and clean_ok. Intersect (world, side) across A through E, giving 42 worlds in both directions. For each head take the pooled change at the last prompt token, subtracting the source column from the donor column in semantic[head_index][2] (plan.json site order, zero-based columns 3 minus 2 for letter, 5 minus 4 for object). Positive signs indicate movement toward the donor relative to clean, regardless of absolute preference.
+
+| Condition | Contrast | L23H0 positive | L23H9 positive | L23H6 positive | Original answer retained |
+|---|---|---:|---:|---:|---:|
+| B, different lockers with the same object | Letter | 81/84 | 78/84 | 79/84 | 84/84 |
+| C, different objects with the same color | Object | 84/84 | 84/84 | 60/84 | 84/84 |
+
+Mean object shifts on C were +.970, +.417 and +.109 respectively. Names and letters also vary in C. Identical labels yield identical readout columns by construction. The directed shift alone cannot show that the model uses a particular intermediate representation.
+
+### Post hoc separation of successful and unsuccessful Query edits
+
+Use all clean-valid D and shuffle directions with mode=query (259 donor generations and 104 other outcomes). AUROC is the fraction of success vs failure pairs ordered by a larger score, with ties worth half. No fitted classifier.
+
+| Score | Mean on success | Mean on failure | AUROC |
+|---|---:|---:|---:|
+| Post-edit object-token QK preference in L19H11 | 5.655 | 5.317 | .537 |
+| Clean donor minus source color margin | -5.044 | -7.194 | .780 |
+| Final prompt L23H0 object contrast change | 1.518 | .437 | .836 |
+| Final prompt L23H9 object contrast change | .714 | .155 | .808 |
+| Final prompt L23H6 object contrast change | .110 | .026 | .598 |
+
+These are descriptive scores at different depths and intervention stages, using previously inspected heads. Directions share worlds. This comparison measures neither incremental predictive value over clean margin nor edge discovery. Freeze the hypotheses for new worlds. Compare discovery methods with matched information and verification budgets, break the correlation between object and answer with remapped facts, and validate the selected routes by both blocking and replay.

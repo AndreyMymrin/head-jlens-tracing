@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd /root/head-jlens-tracing
+unset PYTHONPATH
+export OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
+export HF_HOME=/workspace/.cache/huggingface HF_HUB_OFFLINE=1
+export HF_HUB_CACHE="$HF_HOME/hub" CUBLAS_WORKSPACE_CONFIG=:4096:8
+export PYTORCH_ALLOC_CONF=expandable_segments:True
+base=/workspace/results
+manifest="$base/three-hop-models.json"
+corpus=/workspace/data/qwen9b-jlens-corpus.json
+for file in .venv/bin/python "$manifest" "$corpus"; do
+    test -s "$file" || { echo "Missing $file"; exit 1; }
+done
+dir="$base/trace-study-9b-$(date -u +%Y%m%dT%H%M%SZ)"
+commit=$(git rev-parse HEAD)
+echo "$dir" | tee "$base/latest-trace-study.txt"
+.venv/bin/python -u -m head_jlens_tracing.jlens.universal trace_study \
+  --manifest "$manifest" --corpus "$corpus" --run-dir "$dir" --dim-batch 8
+echo "$commit" > "$dir/commit.txt"
+.venv/bin/python scripts/runpod/report_trace_study.py "$dir"
+sha256sum "$dir-results.zip"

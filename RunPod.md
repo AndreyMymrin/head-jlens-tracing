@@ -1829,3 +1829,53 @@ cd /root/head-jlens-tracing
 d=$(cat /workspace/results/latest-query-study.txt)
 .venv/bin/python scripts/runpod/report_query_study.py "$d"
 ~~~
+
+## 42. Semantic circuit discovery, causal subspaces and bypass routes
+
+Use section 28 for the offline Qwen3.5-9B cache and Python environment. Stop any resident GPU worker. The following launches all five tests in one Python process with one model load. Do not start another copy while it is running.
+
+~~~bash
+cd /root/head-jlens-tracing
+git pull --ff-only &&
+bash -n scripts/runpod/trace_study.sh &&
+tmux new-session -d -s trace-study 'bash scripts/runpod/trace_study.sh >/root/trace-study.log 2>&1'
+tail -F /root/trace-study.log
+~~~
+
+Ctrl+C leaves the detached job running. Check progress in another terminal.
+
+~~~bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-trace-study.txt)
+echo "$d"
+cat "$d/status.json"
+tail -4 "$d/progress.log"
+wc -l "$d"/*.jsonl 2>/dev/null
+nvidia-smi --query-gpu=memory.used,memory.total,utilization.gpu --format=csv
+'
+~~~
+
+Behavior uses 3,008 prompts. Each A-H and R condition has 32 development and 128 test worlds, with both fact orders and four question templates. Lookup and explicit are development controls. Each main family needs 80% both-correct test pairs. Retain solved scenes in both directions, check clean_ok again and resample by world. Use the same world and side for comparisons across conditions. Intensive tests use 32 randomly selected eligible scenes per condition or all if fewer. The model, projected bank and selected development rankings stay fixed across experiments. Jobs are interleaved by source.
+
+1. transfer.jsonl records the normalized L19H11 Query swap at suffix index 4 and unchanged Query sham. A-D change the queried name and successively the locker, object and color. E changes color facts. F swaps contents at fixed name, locker and color. G and H change assignments, preserving the object only in G. R uses the D worlds with two new colors. Only interpret directional QK when the queried locker differs. Equal-answer conditions measure retention and use a foil margin. In generated rows semantic axes are [plan.read site, Query or last prompt position, name/letter/object/color], signed pooled donor minus source shifts. Identical labels give structural zeros. maps_*.pt stores each source's natural and Query changes as [2,349,3,4,3] in FP16, ordered by plan.sites, pooled/same/future, field, then final value/signed maximum absolute value/peak position.
+2. development.jsonl and selection.json freeze receiver scores before any test interventions. Use absolute peak object response over all positions, gradient times change, direct logit approximation, clean score, norm and difference. QK, attention and standardized QK plus pooled change use the 48 full-attention heads only. Restrict competing rankings to this same pool. BRS uses standardized absolute donor patch effects on lookup plus implicit minus explicit among common qualified development pairs. benchmark.jsonl records exhaustive single-site clean resets under the donor Query. Use D for the color margin and C/D for the L30H21 object probe, restricting the latter to strictly earlier sites. Compare joint top 1/3/8/18/35 resets in circuit.jsonl.
+3. subspace.jsonl compares replay on clean inputs with removal under Query edits. Prefixes 0/1/2/3 denote L23H0/H9/H6/joint. The activation baseline projects onto the natural donor difference at each token. remap.jsonl replays D displacements in aligned R worlds with new color bindings. Evaluate against the R donor color.
+4. upstream.jsonl records frozen senders in plan.up order, per-position groups, semantic projections and layer controls on D. Other A-H conditions use all-position and control patches. fixed_shift holds clean keys fixed, qk_shift uses recomputed keys. Inspect plan.locations before interpreting offsets.
+5. circuit.jsonl tests all subsets of the L23 triple and controls, upstream leave-one-out, Query clamp, bypass ranking, replay, joint recovery and downstream complements. Bypass scores use pooled object responses with the Query clamped. Whole-site interventions can include multiple paths. Complement tests concern induced changes downstream of the Query, not whole-model pruning.
+
+Wait for both archives and verify the final status before releasing the pod. The full archive includes all maps. The compact one excludes only the PT files.
+
+~~~bash
+d=$(cat /workspace/results/latest-trace-study.txt)
+cat "$d/status.json"
+tail -12 /root/trace-study.log
+sha256sum "$d-results.zip" "$d-compact.zip"
+~~~
+
+If packaging failed after trace_study_complete, repeat without model loading.
+
+~~~bash
+cd /root/head-jlens-tracing
+d=$(cat /workspace/results/latest-trace-study.txt)
+.venv/bin/python scripts/runpod/report_trace_study.py "$d"
+~~~
