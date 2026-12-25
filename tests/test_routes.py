@@ -22,7 +22,8 @@ def test_positions():
     old=r.chain_data.encode_prompt
     try:
         r.chain_data.encode_prompt=lambda tok,q,style:(q+"###",None)
-        for a in r.chain_data.make_rows():
+        from head_jlens_tracing.jlens.transfer_map import panel
+        for a in panel():
             a["ids"]=list(range(len(a["question"])+3))
             a["groups"]=r.positions(s,a)
             assert all(a["groups"].values())

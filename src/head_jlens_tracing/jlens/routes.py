@@ -42,7 +42,7 @@ def positions(s,r):
         relation="class"
     else:
         subject=q.split("containing ")[1].removeprefix("the city of ").split(".")[0]
-        relation=r["rel"]
+        relation="capital" if r["rel"]=="fresh" else r["rel"]
     bounds=[]
     for word in (subject,relation):
         left=start+(q.index(word) if word=="legs" else q.rindex(word))
