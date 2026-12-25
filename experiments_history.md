@@ -997,3 +997,49 @@ Deleting the frozen 16 gave 37/84 (36/82 clean-correct), including 0/12 capital,
 Mean absolute pooled final-token response on geography for L20H4 to L23H8 was 1.325 from the subject, .336 from chat suffix and .244 from final token. For L23H8 to L24H23 these were .267/1.207/1.805. Locker L23H0 to L28H12 gave .015/.467/.245. Group interventions need not add. A future-oriented lens at the final position cannot establish transport to later tokens.
 
 Next test dose-dependent reversals with and without the frozen channels, crossing sender positions with receiver resets and measuring generation. Compare joint preterminal MLP and head resets with matched controls on fresh entities. Repeat pruning under identical per-layer counts, preserving early mixers and matching random controls to attribution. Re-discover locker candidates independently.
+
+## 2026-12-25 — Nonlinear transfer, channel clamps, path replay, balanced masks and Locker discovery
+
+Run `transfer-map-9b-20261225T152548Z` on A40, code e0661a4, section 39. Verified SHA-256 and CRC of 93 files. The run completed 96/96 pairs in about 52 minutes, peak 21.96 GiB allocated. Counts were 6,240 curve, 2,160 serial, 9,072 pruning and 1,200 discovery records. Both-correct test counts out of 40 were 38 capital, 37 currency, 37 language, 40 continent, 39 legs, 40 class and 35 locker. Fresh capitals passed 12/12. The 12-pair samples per original family reuse the prior pilot. Fresh cities and templates were used only for the serial test. Countries can recur. Treat all comparisons as exploratory.
+
+C is the donor minus source intermediate J-score change at the last prompt token. D is the shift in summed donor minus source canonical answer log likelihood without EOS. Positive D need not change generation.
+
+### 1–2. Dose response and sparse opposition
+
+Across 48 geographic cases, mean L24H23 C under an all-position L23H8 patch reached about -.576 at alpha .30–.35, crossed zero between .55 and .60 and reached 3.414 at 1.0. This is a population curve. Native sign reversals between .125 and 1 occurred on 29/48. A descriptive sensitivity check subtracting the alpha-zero C per case and requiring both magnitudes above .125 retained 26/48. Native zero-dose absolute C reached .122. Across all conditions the 99th percentile absolute discrepancy between gradient-pass and generation-prefill scores was .211. Small crossings are sensitive to batch and numerical effects.
+
+| Boundary clamp | Mean initial slope | C at .125 | C at 1 | Reversals | Sensitivity check | D at 1 |
+|---|---:|---:|---:|---:|---:|---:|
+| Native | -3.248 | -.349 | 3.414 | 29 | 26 | 7.681 |
+| Frozen 128 | 1.514 | .222 | 4.343 | 12 | 4 | 7.241 |
+| Random 128 | -3.251 | -.351 | 3.414 | 29 | 25 | 7.706 |
+| Other 128 | -2.814 | -.293 | 3.619 | 28 | 23 | 7.692 |
+| All L23 MLP channels | 2.652 | .364 | 4.996 | 6 | 1 | 7.512 |
+
+Frozen 128 increased the initial slope and C at .125 relative to random on 48/48 pairs. Negative initial slopes fell from 43 to 16. This supports local semantic suppression. At full strength C increased but D decreased on average versus random. Native donor generations were 1/48 at alpha 1 and 26/48 at 1.5. The extrapolated intervention is outside the clean-to-donor segment. No general behavioral recovery mechanism follows from these measurements.
+
+### 3. Serial circuit validation
+
+Across 60 pairs, full L20H4 patch D averaged 2.742, joint clean reset of L23H8, L24H23 and MLP26/27 left 1.946 and alternative reset left 2.257. Sequential replay at H23, MLP26 and MLP27 yielded -.014/-.019/-.011 respectively. Direct candidate endpoint means stayed within .04 of zero in every family. Fresh capitals gave full D 3.589, joint 2.693 and serial H23 .021. Full L20H4 generated zero donor answers across all 60. These boundary replays fail to establish a sufficient serial circuit. They can miss multi-position and parallel effects.
+
+### 4. Balanced prefill retention
+
+On the 82/84 clean-correct sources, retaining all L0–3 and rounding per layer gave these counts. All MLPs and decode heads stayed active.
+
+| Retained heads | Norm | Attribution | Pooled | Same | Future | Hybrid | Random range |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 504 | 40 | 11 | 0 | 1 | 6 | 5 | 0–1 |
+| 700 | 75 | 73 | 73 | 70 | 77 | 72 | 41–56 |
+| 798 | 76 | 78 | 80 | 80 | 80 | 82 | 58–75 |
+
+Hybrid preserved 82/82 at 798 heads, dropping 98. This is sample retention with family-specific masks. No protected or unprotected method succeeded at 10% or 25%. At 672 unprotected, norm led with 63/84 versus future 48/84. Early protection changes total counts as well as allocation. Compare methods within budgets.
+
+### 5. Independent discovery
+
+Locker development attribution selected L19H11 (18th pooled among eligible senders). Pooled selected L23H0. Full L19H11 and its eight chat suffix positions alone each generated donor color on 12/12, including 11/11 actual switches on clean-correct cases. Pair 275 already produced donor color. Full donor hits at .25/.5/.75/1 were 3/5/10/12 out of 12. Full D was 6.026, suffix 5.859, queried name .052 and boundary .135. L23H0 showed object C +4.536 after full L19H11. Restoring L23H0 reduced D to 5.609 (control 5.953) and left all 12 donor outputs. Its own full patch generated 6/12 donor answers. The object, letter, name and color covary.
+
+Capital pooled selected L29H23 and attribution selected L23H8. Full L23H8 gave D 11.687, L29H23 C +4.262 and D 11.438 after L29H23 reset. L29H23 alone gave D .679. Large semantic response and behavioral sufficiency remain distinct.
+
+### Next decisions
+
+Replicate L19H11 on independent bidirectional Locker scenes, varying letter, object and color separately. Resolve suffix tokens and attention/value contributions. Restore L23H0 across positions and jointly with other development-selected receivers. Replicate frozen-channel slope changes on new entities with matched channel sets and fixed batch geometry. Keep attribution and norm baselines and compare protected masks at equal total counts.
