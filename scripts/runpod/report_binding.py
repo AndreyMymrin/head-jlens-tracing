@@ -81,13 +81,19 @@ def report(root):
             ids = (
                 jobs["dev"] + jobs["test"]
                 if name == "writers"
-                else jobs[{"lexical": "lex", "spelling": "edits"}.get(name, "test")]
+                else jobs["lex"] + jobs["edits"]
+                if name == "lexical"
+                else jobs["edits"]
+                if name == "spelling"
+                else jobs["test"]
             )
             expected = {
                 (i // 2, j)
                 for i in ids
                 for j in (range(1) if name in ("lexical", "spelling") else range(2))
             }
+            if name == "lexical" and counts[name] != 8 * len(expected):
+                raise ValueError("Expected eight lexical scores per pair")
             if expected != seen:
                 raise ValueError("Missing pair in " + name)
     for (k, site, w), v in matched.items():
