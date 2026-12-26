@@ -2104,3 +2104,49 @@ Wait for relay_complete, Archive verified and the SHA-256 line. If only reportin
 - mediation, neural, neurons, groups and omega test restoration and replay. Row 0 restores clean on an edited background, row 1 replays on clean. Omega arrays are pooled/same/future by object/color by position.
 - opposition, natural, recovery_scan and global measure dose effects, controls and downstream changes. Scan arrays use design.scan by suffix position by object/color. Filter to later layers for causal interpretation and report L31 separately. Natural uses the reverse question as baseline.
 - summary.json reports eligible mean shifts, donor hits, source hits and L23H0 boundary QK change with percentile intervals. Preserve all JSONL files for paired analysis. The generation-free exhaustive benchmark uses logits only.
+
+## 47. Flow — circuit completion, permutations, directional transfer, sparsity and compensation
+
+Use the A40 offline setup in section 46 with the same verified Qwen3.5-9B cache, model manifest and corpus. One Python process owns the model throughout. The loader verifies the checkpoint before allocating GPU memory. Use a new shell on the pod. Start once only.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only && tmux new-session -ds flow 'bash scripts/runpod/flow.sh >/root/flow.log 2>&1'
+```
+
+Follow the run without attaching to tmux. Stopping tail or watch with Ctrl+C leaves the experiment running.
+
+```bash
+tail -F /root/flow.log
+```
+
+```bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-flow.txt)
+echo "$d"
+cat "$d/status.json"
+wc -l "$d"/*.jsonl 2>/dev/null
+tail -5 "$d/progress.log"
+nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv
+'
+```
+
+Expect 640 core generations, 2,592 family generations, four VJP fitting texts, up to 16 development worlds and 24 test worlds. Development starts with four slower 896-head ablation screens. Interventions run by world, so status cycles between completion_subsets, integrated (first 12), opposition and sparse (up to eight aligned worlds). Binding runs last on qualified families. See families.json for skipped panels. The process writes each journal row immediately. A new launch starts from scratch.
+
+- completion and routing pair native upstream edits with isolated Q/K combinations. For synthetic output replacements read post-edit QK and attention in routing, not the generic pre-injection QK fields in completion. Use the four corners per world, requiring both single switches and source recovery under the double edit.
+- binding/behavior.json stores original prompts. families.json is the gate for this experiment. Score binding.jsonl using success and expected for all 18 cells. Generic hit compares only with the second color. Permutations map each color position to an object index.
+- quadrature compares endpoint differences with first-order and midpoint-integral predictions. integrated reports interventions on five sites. dev.pt contains the development vectors. Local and integral projections use the test contrast.
+- subsets uses bit order H0, H9, H6. sparse contains real four-prompt generations after masking all prefill positions. Decode steps and MLPs remain intact. Group by world and mode before computing strict accuracy. frozen.json records rankings and donor IDs.
+- opposition and reverse contain generated outcomes. scan and reverse_scan contain semantic responses at all components in design.scan order. Separate L31. Reverse uses the alternative question as its baseline.
+
+Check the completed archive before stopping the pod. Wait for flow_complete, Archive verified and the checksum.
+
+```bash
+d=$(cat /workspace/results/latest-flow.txt)
+tail -18 /root/flow.log
+ls -lh "$d-results.zip"
+python -m zipfile -t "$d-results.zip"
+sha256sum "$d-results.zip"
+```
+
+If only reporting failed after flow_complete, correct the reporter and run `.venv/bin/python scripts/runpod/report_flow.py "$d"` from the repository. It validates coverage before creating a new archive and refuses to overwrite an existing ZIP.
