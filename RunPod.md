@@ -2043,3 +2043,64 @@ Wait for binding_complete, Archive verified and SHA-256. The script saves raw JS
 - summary uses 2,000 world bootstrap draws. Lexical and paired columns are joint accuracy, endpoint top-1, top-5, initial top-1, signed object and initial scores. Paired differences use digit minus letter trials on shared worlds. Effects and spelling give margin shift, donor and source hits, reference Query shift and hit. The Query reference is clean for source and spelling. Patch columns give margin shift, alignment, donor and source hits.
 
 For short paths with too few disjoint MLPs, compare the *_matched subset with *_low whenever present. Keep the full discovery group as a separate estimate. The replacement run binding-9b-20261226T093238Z uses /root/binding-retry.log instead of /root/binding.log. The latest-binding.txt pointer and progress.log work unchanged.
+
+## 46. Relay study — five experiments, one Qwen3.5-9B load
+
+Use the verified offline model, manifest and fitting corpus from the previous sections on a free A40. On a rebuilt container with the persistent /workspace volume, if the repository or venv is absent:
+
+```bash
+cd /root
+test -d head-jlens-tracing/.git || git clone https://github.com/AndreyMymrin/head-jlens-tracing.git
+cd /root/head-jlens-tracing
+export PIP_CACHE_DIR=/root/.cache/pip
+bash scripts/runpod/setup.sh
+.venv/bin/python -m pip install --no-cache-dir transformers==5.27.0 pyarrow scipy 'jlens @ git+https://github.com/anthropics/jacobian-lens.git@581d398613e5602a5af361e1c34d3a92ea82ba8e'
+.venv/bin/python -m pip check
+```
+
+Launch once. Each invocation creates a new directory. A running session named relay prevents duplicate launches.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only && tmux new-session -ds relay 'bash scripts/runpod/relay.sh >/root/relay.log 2>&1'
+```
+
+Monitor from a separate terminal. Ctrl+C stops tail or watch without interrupting tmux.
+
+```bash
+tail -F /root/relay.log
+```
+
+```bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-relay.txt)
+echo "$d"
+cat "$d/status.json"
+wc -l "$d"/*.jsonl 2>/dev/null
+tail -4 "$d/progress.log"
+nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv
+'
+```
+
+Expect 640 generated prompts, 4 fitting texts, up to 16 dev and 24 test worlds. All four paired conditions must pass 80% by split. Only worlds with all four generations correct enter interventions. The first 8 test worlds are much slower (1,590 importance records per world). Receiver tests continue through world 12. Other interventions continue through the last world. The first two stages of a test world can take minutes. Check JSONL line counts before diagnosing a stall.
+
+```bash
+d=$(cat /workspace/results/latest-relay.txt)
+head -50 "$d/design.json"
+tail -6 /root/relay.log
+ls -lh "$d-results.zip"
+python -m zipfile -t "$d-results.zip"
+sha256sum "$d-results.zip"
+```
+
+Wait for relay_complete, Archive verified and the SHA-256 line. If only reporting failed, inspect the traceback and run `.venv/bin/python scripts/runpod/report_relay.py "$d"` from the repository after fixing the report. The reporter checks coverage and refuses to overwrite an existing archive.
+
+### Output guide
+
+- design.json stores the sample, arm ordering, feature names and scan ordering. frozen.json stores development selections. directions.pt holds unit-gradient averages from development.
+- screen and importance give component features and isolated versus native changes in first-token margin. ranking.json compares signed and absolute scores with Spearman correlations and top 1/5/10/25% budgets. Matched differences use disjoint same-layer heads nearest in development write norm. MLPs have no same-layer MLP controls and are excluded from these paired differences.
+- geometry and directions measure semantic, local and development-based VJPs, projection, removal and rescaling. The receiver is L23H0 at the assistant boundary.
+- factorial and interaction compare 5 x 5 induced post-RoPE Q/K mixtures and other four-corner edits. Induced indices 0–4 correspond to doses 0, .25, .5, .75, 1. Other variants use indices 0 and 1. The double swap is evaluated against the source color.
+- mediation, neural, neurons, groups and omega test restoration and replay. Row 0 restores clean on an edited background, row 1 replays on clean. Omega arrays are pooled/same/future by object/color by position.
+- opposition, natural, recovery_scan and global measure dose effects, controls and downstream changes. Scan arrays use design.scan by suffix position by object/color. Filter to later layers for causal interpretation and report L31 separately. Natural uses the reverse question as baseline.
+- summary.json reports eligible mean shifts, donor hits, source hits and L23H0 boundary QK change with percentile intervals. Preserve all JSONL files for paired analysis. The generation-free exhaustive benchmark uses logits only.
