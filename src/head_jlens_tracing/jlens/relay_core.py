@@ -43,10 +43,10 @@ def name(t):
     return f"L{l}H{h}" if k == "h" else f"MLP{l}"
 
 
-def panel(dev=64, test=96):
+def panel(dev=64, test=96, offset=97400):
     rows = []
     for i in range(-dev, test):
-        world = 97400 + i
+        world = offset + i
         a, b = [bd.scene(world, "D:neutral", j) for j in range(2)]
         c = bd.scene(world, "source", 1)
         d = dict(
@@ -96,8 +96,8 @@ def schedule(rows):
     return counts, {k: v[: 16 if k == "dev" else 24] for k, v in chosen.items()}
 
 
-def fit(model, s, prompts, widths):
-    words = bd.ITEMS + bd.TASK[14:]
+def fit(model, s, prompts, widths, extra=()):
+    words = bd.ITEMS + bd.TASK[14:] + list(extra)
     weight = s.model.lm_head.weight.detach()
     u = torch.stack(
         [
