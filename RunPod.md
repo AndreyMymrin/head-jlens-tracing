@@ -1996,3 +1996,48 @@ sha256sum "$d-results.zip"
 Expect 3,744 generated prompts, 4 x 17 VJP progress messages, variable eligible pair counts, then up to 64 directional mechanism jobs. A family must reach 80% fully correct pairs in its split. Natural differences are computed once per pair since reversing negates the scores and swaps endpoints. The original 256 panel excludes missing-endpoint pairs from accuracy. Use the union and 1024 panels for complete coverage. The 20-word task panel is a restricted comparison. Development SD uses standard prompts. Relevance effects require both queries in the same world. The final token readout and all-position replay are distinct tests.
 
 Summary keys give stratification. Mean and percentile intervals use worlds as clusters. Identity columns are endpoint top-1, top-5, MRR and joint exact match. Structure gives accuracy and signed target contrast. Relevance gives the paired relevant minus irrelevant contrast. Mechanism gives donor margin shift, attenuation relative to the Query edit, donor hit and source hit. Conditional rows restrict the last two metrics to Query switches. Inspect individual token ranks in attention.jsonl and mechanism.jsonl. The automatic ZIP omits maps.pt and responses.pt, which remain on the volume. To regenerate a missing archive after identification_complete, run `.venv/bin/python scripts/runpod/report_identification.py "$d"` from the repository. Existing ZIPs are protected.
+
+## 45. Color-source binding, Query mediation and letter versus digit controls
+
+Use the prepared offline Qwen3.5-9B environment, checkpoint manifest and corpus from sections 43–44. Start once on an idle GPU. One process loads the model and fits pooled maps shared by all three experiments.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only && tmux new-session -ds binding 'bash scripts/runpod/binding.sh >/root/binding.log 2>&1'
+```
+
+Follow the run from another shell. Ctrl+C stops tail only.
+
+```bash
+tail -F /root/binding.log
+```
+
+```bash
+watch -n 5 '
+d=$(cat /workspace/results/latest-binding.txt)
+echo "$d"
+cat "$d/status.json"
+wc -l "$d"/*.jsonl 2>/dev/null
+tail -5 "$d/progress.log"
+nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv
+'
+```
+
+Expect 1,312 generated prompts, four pooled VJP texts, then dev (up to 32 pairs), test (64), lex (288) and edits (144). Dev and test run both directions. Per-family, per-split eligibility requires at least 80% fully correct pairs. Only correct pairs enter the analysis. Compare the same world IDs across conditions. Check actual coverage in design.json. No previous run artifacts are needed.
+
+```bash
+d=$(cat /workspace/results/latest-binding.txt)
+cat "$d/design.json" | head -80
+cat "$d/selection.json"
+tail -5 /root/binding.log
+ls -lh "$d-results.zip"
+python -m zipfile -t "$d-results.zip"
+sha256sum "$d-results.zip"
+```
+
+Wait for binding_complete, Archive verified and SHA-256. The script saves raw JSONL records, behavior, geometry, selection and summary in the ZIP. To rebuild a missing archive after the stage completes, run `.venv/bin/python scripts/runpod/report_binding.py "$d"` in the repository. Existing ZIPs are protected.
+
+- writers records signed Head J-lens and MLP scores, residual changes, isolated QK effects and reconstruction diagnostics. Head order is H0/H9/H6. Top four per discovery criterion freeze on dev using the H0 boundary logit contrast or a signed semantic score. Low-score controls use the same head layer where possible or another MLP.
+- routes records post-RoPE donor minus source logit changes per head and destination. effects replays each isolated path at the L23 head outputs from assistant boundary through the end of prefill. patch changes upstream components with intervening computation enabled. Positive shifts favor the donor. Restore shifts are relative to the changed background.
+- lexical compares object and initial ranks for two readouts and four head selections in 1,024 candidates. spelling is a separate changed-answer causal test. In collision trials the initial difference is zero by definition. Inspect geometry.json for embedding, unembedding, residual, direct and head-map similarities.
+- summary uses 2,000 world bootstrap draws. Lexical and paired columns are joint accuracy, endpoint top-1, top-5, initial top-1, signed object and initial scores. Paired differences use digit minus letter trials on shared worlds. Effects and spelling give margin shift, donor and source hits, reference Query shift and hit. The Query reference is clean for source and spelling. Patch columns give margin shift, alignment, donor and source hits.
