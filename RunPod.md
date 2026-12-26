@@ -1963,3 +1963,36 @@ d=$(cat /workspace/results/latest-role-study.txt)
 .venv/bin/python scripts/runpod/report_role_study.py "$d" &&
 sha256sum "$d-results.zip"
 ~~~
+
+## 44. L23 blind identification, structural controls and attention decomposition
+
+Use the existing offline Qwen3.5-9B environment, verified three-hop manifest and fitting corpus from section 43. One process loads the checkpoint once. Start only on an idle GPU.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only && tmux new-session -ds identification 'bash scripts/runpod/identification.sh >/root/identification.log 2>&1'
+```
+
+In a separate shell:
+
+```bash
+d=$(cat /workspace/results/latest-identification.txt)
+echo "$d"
+cat "$d/status.json"
+tail -F /root/identification.log
+```
+
+After Ctrl+C, check the gate, individual records and archive:
+
+```bash
+d=$(cat /workspace/results/latest-identification.txt)
+python -c 'import json,sys; print(json.load(open(sys.argv[1]))["stats"])' "$d/behavior.json"
+wc -l "$d"/*.jsonl
+ls -lh "$d-results.zip"
+python -m zipfile -t "$d-results.zip"
+sha256sum "$d-results.zip"
+```
+
+Expect 3,744 generated prompts, 4 x 17 VJP progress messages, variable eligible pair counts, then up to 64 directional mechanism jobs. A family must reach 80% fully correct pairs in its split. Natural differences are computed once per pair since reversing negates the scores and swaps endpoints. The original 256 panel excludes missing-endpoint pairs from accuracy. Use the union and 1024 panels for complete coverage. The 20-word task panel is a restricted comparison. Development SD uses standard prompts. Relevance effects require both queries in the same world. The final token readout and all-position replay are distinct tests.
+
+Summary keys give stratification. Mean and percentile intervals use worlds as clusters. Identity columns are endpoint top-1, top-5, MRR and joint exact match. Structure gives accuracy and signed target contrast. Relevance gives the paired relevant minus irrelevant contrast. Mechanism gives donor margin shift, attenuation relative to the Query edit, donor hit and source hit. Conditional rows restrict the last two metrics to Query switches. Inspect individual token ranks in attention.jsonl and mechanism.jsonl. The automatic ZIP omits maps.pt and responses.pt, which remain on the volume. To regenerate a missing archive after identification_complete, run `.venv/bin/python scripts/runpod/report_identification.py "$d"` from the repository. Existing ZIPs are protected.
