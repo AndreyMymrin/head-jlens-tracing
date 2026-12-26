@@ -2150,3 +2150,41 @@ sha256sum "$d-results.zip"
 ```
 
 If only reporting failed after flow_complete, correct the reporter and run `.venv/bin/python scripts/runpod/report_flow.py "$d"` from the repository. It validates coverage before creating a new archive and refuses to overwrite an existing ZIP.
+
+## 48. Prospective validation of the Flow circuit
+
+Use section 46 to prepare a fresh container with the verified offline snapshot, manifest and corpus. Keep the A40 free. Launch once from a pod shell. One Python process loads Qwen3.5-9B for all five studies.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only && tmux new-session -ds prospective 'bash scripts/runpod/prospective.sh >/root/prospective.log 2>&1'
+```
+
+Follow from a second terminal. Ctrl+C leaves tmux running.
+
+```bash
+tail -F /root/prospective.log
+```
+
+```bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-prospective.txt)
+echo "$d"
+cat "$d/status.json"
+wc -l "$d"/*.jsonl 2>/dev/null
+tail -5 "$d/progress.log"
+nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv
+'
+```
+
+Loading includes snapshot checks before VRAM allocation. Expect 1,024 core generations, four fitting texts with 256 concepts, 1,920 benchmark generations, development selection and 96 test worlds. The first four development worlds include 1,590 importance rows each. The first 32 test worlds include all intervention panels. Later worlds run replication, subsets and controls. Large scan journals may take time to compress. No resume. Wait for prospective_complete, Archive verified and SHA-256.
+
+```bash
+d=$(cat /workspace/results/latest-prospective.txt)
+tail -8 /root/prospective.log
+ls -lh "$d-results.zip"
+python -m zipfile -t "$d-results.zip"
+sha256sum "$d-results.zip"
+```
+
+The ZIP contains the run directory. Inspect design.json, frozen.json, words.json, benchmark/behavior.json and decode.jsonl. For attention plus identity, map attention entries to items or colors in list order and sum repeated colors. In completion compare native_q4_k64 against native_clean_clean and both single arms. Use routing for reconstructed attention. For reverse interventions, read adapt1 with the opposite margin sign. See experiments_history.md for endpoint definitions.
