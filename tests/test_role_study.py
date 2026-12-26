@@ -128,6 +128,21 @@ def test_role_smoke(tmp_path, monkeypatch):
             str(Path(__file__).parents[1] / "scripts/runpod/report_role_study.py")
         )["report"]
         report(tmp_path)
+        import json
+        import pytest
+
+        jobs = json.loads((tmp_path / "plan.json").read_bytes())["jobs"]
+        ntest = sum(not j["stage"].startswith("dev") for j in jobs)
+        status("tested", done=ntest, total=ntest)
+        (tmp_path / "commit.txt").write_text("mock")
+        log = tmp_path / "progress.log"
+        log.write_text(f"Role test {ntest}/{ntest} done")
+        with pytest.raises(ValueError, match="Run incomplete"):
+            report(tmp_path)
+        log.write_text(f"Role test {ntest}/{ntest} done\nend role_study_complete\n")
+        report(tmp_path)
+        assert (tmp_path / "recovery.json").exists()
+        assert json.loads((tmp_path / "status.json").read_bytes())["status"] == "tested"
         assert (tmp_path / "identification.csv").stat().st_size > 100
         assert (tmp_path / "roles.csv").stat().st_size > 100
         assert not any(

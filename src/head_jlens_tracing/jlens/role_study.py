@@ -263,5 +263,5 @@ def run(model, s, prompts, widths, args, root, status):
                 j["side"],
                 time.monotonic() - start,
             )
-        status("tested", done=len(test), total=len(test))
+        log.info("Finished %d test jobs", len(test))
     log.info("Peak allocation %.2f GiB", torch.cuda.max_memory_allocated() / 2**30)

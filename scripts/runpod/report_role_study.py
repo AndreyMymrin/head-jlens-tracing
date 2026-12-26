@@ -252,9 +252,24 @@ def report(root):
     def read(k):
         return json.loads((root / (k + ".json")).read_bytes())
 
-    if read("status")["status"] != "role_study_complete":
-        raise ValueError("Run incomplete")
+    status = read("status")
     plan, selection = read("plan"), read("selection")
+    recovered = status["status"] != "role_study_complete"
+    if recovered:
+        total = sum(not j["stage"].startswith("dev") for j in plan["jobs"])
+        log = (root / "progress.log").read_text(encoding="utf8").strip()
+        if not (
+            total > 0
+            and status["status"] == "tested"
+            and status.get("done") == status.get("total") == total
+            and log.endswith(" role_study_complete")
+            and f"Role test {total}/{total} " in log
+            and (root / "commit.txt").read_text().strip()
+        ):
+            raise ValueError("Run incomplete")
+        print(
+            "Stale tested status. Checking all records against the completed run log."
+        )
     counts = expected(plan, selection)
     for name, want in counts.items():
         seen = set()
@@ -289,6 +304,17 @@ def report(root):
             save(root, name, list(summarize(name, rows)))
             if name in ("replicate", "opposition", "position"):
                 paired(root, name, rows)
+    if recovered:
+        (root / "recovery.json").write_text(
+            json.dumps(
+                dict(
+                    original=status,
+                    completion="role_study_complete",
+                    evidence="progress.log, commit.txt and all planned record counts verified",
+                )
+            ),
+            encoding="utf8",
+        )
     zipname = root.with_name(root.name + "-results.zip")
     with zipfile.ZipFile(zipname, "w", zipfile.ZIP_DEFLATED) as out:
         for path in sorted(root.iterdir()):
