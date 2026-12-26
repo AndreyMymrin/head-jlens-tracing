@@ -93,3 +93,14 @@ def test_path():
     yy, ss = r.out([q, k, v, g])
     torch.testing.assert_close(y[:, 0], yy[:, 0])
     torch.testing.assert_close(s, ss)
+
+
+def test_short_mlp_pool():
+    names = ["L19H11", "MLP19", "MLP20", "MLP21", "MLP22", "L19H0"]
+    scores = [6, 5, 1, 4, 3, 0]
+    s = study.choose([{"names": names, "rel": "D:neutral", "j": scores, "qk": scores}])[
+        "D:neutral"
+    ]
+    assert s["qk"] == ["L19H11", "MLP19", "MLP21", "MLP22"]
+    assert s["qk_matched"] == ["L19H11", "MLP19"]
+    assert s["qk_low"] == ["L19H0", "MLP20"]

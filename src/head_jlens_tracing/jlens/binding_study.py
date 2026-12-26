@@ -79,6 +79,7 @@ def choose(rows):
         for key, scores in [("j", j), ("qk", q)]:
             top = scores.topk(4).indices.tolist()
             controls = []
+            matched = []
             for i in top:
                 candidates = [
                     n
@@ -92,9 +93,15 @@ def choose(rows):
                         for n in range(len(names))
                         if n not in top + controls and names[n].startswith("MLP")
                     ]
+                if not candidates:
+                    continue
+                matched.append(i)
                 controls.append(min(candidates, key=lambda n: abs(float(scores[n]))))
             result[kind][key] = [names[i] for i in top]
-            result[kind][key + "_low"] = [names[i] for i in controls]
+            if controls:
+                result[kind][key + "_low"] = [names[i] for i in controls]
+                if len(matched) < len(top):
+                    result[kind][key + "_matched"] = [names[i] for i in matched]
     return result
 
 
