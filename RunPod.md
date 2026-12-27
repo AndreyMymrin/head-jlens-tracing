@@ -2312,3 +2312,67 @@ sha256sum "$d-results.zip"
 - transfer.jsonl stores responses at L23H0 and L27H4 at the boundary and L30H21 at the final input token. Compare only downstream readouts for each intervention. Color and answer entries duplicate each other. Group rows can overwrite changes at later sites.
 - mediation.jsonl and damage.jsonl contain raw, clamped and factor-specific effects. Compare shifts relative to the appropriate background. factors.jsonl stores Q/K/V/gate change norms, H4 reconstruction errors and per-suffix-token H4 score changes.
 - sparse.jsonl records full generated answers, eligibility, alternative margin shifts and final-position intermediate/answer score pairs (edited, clean) at H4, L30H21 and MLP31. Head masks apply to prefill only. Retain and remove are complementary. MLPs remain active. Report clean batch failures separately.
+
+## 52. Signed response, damage matching and semantic edges
+
+Start once in the offline environment from section 46. The three experiments share one Qwen3.5-9B load, one behavioral gate and the same fitted readouts. No resume.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only && tmux new-session -ds signed_response 'bash scripts/runpod/signed_response.sh >/root/signed_response.log 2>&1'
+```
+
+In another shell, Ctrl+C stops monitoring only.
+
+```bash
+tail -F /root/signed_response.log
+```
+
+```bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-signed_response.txt)
+echo "$d"
+cat "$d/status.json"
+wc -l "$d"/*.jsonl 2>/dev/null
+tail -4 "$d/progress.log"
+nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv
+'
+```
+
+Expect loading and structural checks, 960 behavioral prompts, four VJP texts, calibration and discovery (up to 20 worlds each), response (experiments 1 and 2, up to 64 worlds), then edges (experiment 3, up to 32 worlds with four paired contrasts each). The progress index marks the start of a world. After discovery, inspect the frozen development choices.
+
+```bash
+d=$(cat /workspace/results/latest-signed_response.txt)
+cd /root/head-jlens-tracing
+.venv/bin/python - "$d" <<'PY'
+import json, sys
+from pathlib import Path
+root = Path(sys.argv[1])
+design = json.loads((root / "design.json").read_text())
+frozen = json.loads((root / "frozen.json").read_text())
+print("Grid", design["grid"])
+for method, dose in frozen["doses"].items():
+    values = frozen["averages"][method]
+    print(method, "dose", round(dose, 4), "peak development damage", round(max(values), 3))
+for name, sender in frozen["senders"].items():
+    print(name, "scale", sender["scale"], "receivers", sender["receivers"])
+print("Expected rows")
+print("curves", 88 * len(design["test"]))
+print("matched", 2 * len(design["test"]) * sum(len(set(design["grid"] + [a])) for a in frozen["doses"].values()))
+print("edges", 24 * len(design["edges"]) * sum(len(v["receivers"]) for v in frozen["senders"].values()))
+PY
+```
+
+- design.json records gate results and sample IDs. calibration.jsonl contains development shifts under H4 clamp. frozen.json stores selected doses, sender scales, winners and mean central differences in downstream layer order (heads then MLP, starting with the sender layer MLP), position order boundary/final, concept order object/color.
+- curves.jsonl and matched.jsonl use fixed=true for clean L27H4 suffix clamp. Subtract the appropriate zero-dose baseline within world and clamp condition. Compare primary doses on test and report realized damage. Additional grid measurements are exploratory. A nearest dose can miss the target.
+- edges.jsonl records free, receiver clamp and neighboring component control. Position 0 is the boundary, 1 the last input token. Read sender_score and receiver_score as changes from the same batch clean control. The response vectors in all journals use color, object, locker order and span boundary through last input. Edges log only L30H21 in response. q and gate are L27H4 suffix change norms (normalized query before RoPE and sigmoid gate). Check eligible and group by world before aggregation.
+
+Wait for signed_response_complete, Archive verified and SHA-256.
+
+```bash
+d=$(cat /workspace/results/latest-signed_response.txt)
+tail -10 /root/signed_response.log
+ls -lh "$d-results.zip"
+python -m zipfile -t "$d-results.zip"
+sha256sum "$d-results.zip"
+```
