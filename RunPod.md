@@ -2272,3 +2272,43 @@ ls -lh "$d-results.zip"
 python -m zipfile -t "$d-results.zip"
 sha256sum "$d-results.zip"
 ```
+
+## 51. Circuit audit (experiments 1, 3, 4 and 5)
+
+Use the offline environment in section 46. One A40 process loads Qwen3.5-9B once. Start once from a pod shell. No resume.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only && tmux new-session -ds circuit_audit 'bash scripts/runpod/circuit_audit.sh >/root/circuit_audit.log 2>&1'
+```
+
+Monitor from a separate shell. Ctrl+C only stops monitoring.
+
+```bash
+tail -F /root/circuit_audit.log
+```
+
+```bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-circuit_audit.txt)
+echo "$d"
+cat "$d/status.json"
+wc -l "$d"/*.jsonl 2>/dev/null
+tail -5 "$d/progress.log"
+nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv
+'
+```
+
+Expect snapshot verification before GPU allocation, structural checks, behavioral gates, four VJP texts, development, mechanism (64 worlds, experiments 3 and 4), transfer (32 worlds with two mappings, experiment 1), then sparse panels (up to 24 worlds each, experiment 5). See design.json for gate counts and selected worlds and frozen.json for head lists and scale. Factual and paraphrase panels are conditional on qualification. Wait for circuit_audit_complete, Archive verified and the checksum before copying.
+
+```bash
+d=$(cat /workspace/results/latest-circuit_audit.txt)
+tail -10 /root/circuit_audit.log
+ls -lh "$d-results.zip"
+python -m zipfile -t "$d-results.zip"
+sha256sum "$d-results.zip"
+```
+
+- transfer.jsonl stores responses at L23H0 and L27H4 at the boundary and L30H21 at the final input token. Compare only downstream readouts for each intervention. Color and answer entries duplicate each other. Group rows can overwrite changes at later sites.
+- mediation.jsonl and damage.jsonl contain raw, clamped and factor-specific effects. Compare shifts relative to the appropriate background. factors.jsonl stores Q/K/V/gate change norms, H4 reconstruction errors and per-suffix-token H4 score changes.
+- sparse.jsonl records full generated answers, eligibility, alternative margin shifts and final-position intermediate/answer score pairs (edited, clean) at H4, L30H21 and MLP31. Head masks apply to prefill only. Retain and remove are complementary. MLPs remain active. Report clean batch failures separately.
