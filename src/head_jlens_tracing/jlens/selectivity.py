@@ -140,12 +140,29 @@ def evaluate(ctx, stage, cases, extra=()):
                 ],
                 1,
             ).tolist()
+        diagnostics = [{} for _ in chunk]
+        if stage in ("single", "multi") and hasattr(ctx, "words"):
+            measures = {}
+            for field in ("object", "color", "locker"):
+                aa, bb = [dict(row, answer=row[field]) for row in (ctx.a, ctx.b)]
+                score = c.trace_scan.margin(ctx.s, logits, aa, bb)
+                measures[field] = (score[:-1] - score[-1]).tolist()
+            for index, (_, writes) in enumerate(chunk):
+                energy = sum(
+                    (val - c.get(ctx.rec[0], t, 0, pos)).square().sum()
+                    for t, pos, val in writes
+                )
+                diagnostics[index] = {
+                    "energy": float(energy),
+                    "margins": {k: v[index] for k, v in measures.items()},
+                }
         for i, (label, _) in enumerate(chunk):
             ctx.logs[stage](
                 {
                     "world": ctx.a["world"],
                     "task": ctx.a["rel"],
                     "mode": label,
+                    **diagnostics[i],
                     "shift": float(margin[i] - margin[-1]),
                     "raw": raw[i],
                     "clean": raw[-1],
