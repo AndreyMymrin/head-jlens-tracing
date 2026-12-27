@@ -2188,3 +2188,47 @@ sha256sum "$d-results.zip"
 ```
 
 The ZIP contains the run directory. Inspect design.json, frozen.json, words.json, benchmark/behavior.json and decode.jsonl. For attention plus identity, map attention entries to items or colors in list order and sum repeated colors. In completion compare native_q4_k64 against native_clean_clean and both single arms. Use routing for reconstructed attention. For reverse interventions, read adapt1 with the opposite margin sign. See experiments_history.md for endpoint definitions.
+
+## 49. Selectivity and backup circuits
+
+Use section 46 for a rebuilt A40 container with the persistent checkpoint, manifest and fitting corpus. Start once. The one process owns Qwen3.5-9B across all studies. Each launch creates a fresh run.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only && tmux new-session -ds selectivity 'bash scripts/runpod/selectivity.sh >/root/selectivity.log 2>&1'
+```
+
+Monitor in another shell. Stop tail or watch with Ctrl+C.
+
+```bash
+tail -F /root/selectivity.log
+```
+
+```bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-selectivity.txt)
+echo "$d"
+cat "$d/status.json"
+wc -l "$d"/*.jsonl 2>/dev/null
+tail -5 "$d/progress.log"
+nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv
+'
+```
+
+Loading verifies the snapshot before GPU allocation. Expect 864 generations, four fitting texts, development selection and evaluation by qualified task. Inspect design.json for passed tasks and paired row IDs. behavior.json contains all gate counts and raw prompts. frozen.json holds development orderings. First 16 color worlds include 768 backup rows each. Slow progress here is expected. No resume.
+
+- dual contains fixed and rediscovered sites in the mode name. Compare matched world IDs across questions. Response columns follow intermediate, color and requested answer, with the final position for L30 and boundary elsewhere.
+- tokens stores source indices, attention, signed object/color contributions and reconstruction error. sources records causal edits.
+- calibration stores 49 points per query direction. matched contains available dose interventions and direct controls. Check realized semantic scores and common support before comparing clamps.
+- masks maps bit indices for backup. Rows use group, mask, operation and triple-block flag. Donor ID is in donor.json.
+- rank, domain and transport contain cross-domain screen, patch and integrated results. Use fresh locker and historical factual tasks separately. Factual data are reused.
+
+Wait for selectivity_complete, Archive verified and the checksum.
+
+```bash
+d=$(cat /workspace/results/latest-selectivity.txt)
+tail -10 /root/selectivity.log
+ls -lh "$d-results.zip"
+python -m zipfile -t "$d-results.zip"
+sha256sum "$d-results.zip"
+```
