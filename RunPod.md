@@ -2232,3 +2232,43 @@ ls -lh "$d-results.zip"
 python -m zipfile -t "$d-results.zip"
 sha256sum "$d-results.zip"
 ```
+
+## 50. Donor-free steering, group budgets and L27H4
+
+Use the offline environment from section 46. One Qwen3.5-9B process on A40. Start once in a pod shell.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only && tmux new-session -ds steering 'bash scripts/runpod/steering.sh >/root/steering.log 2>&1'
+```
+
+Follow from another shell. Ctrl+C stops monitoring only.
+
+```bash
+tail -F /root/steering.log
+```
+
+```bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-steering.txt)
+echo "$d"
+cat "$d/status.json"
+wc -l "$d"/*.jsonl 2>/dev/null
+tail -5 "$d/progress.log"
+nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv
+'
+```
+
+Expect snapshot verification before GPU allocation, 1,536 generations, four VJP fitting texts and development selection. Check design.json for actual qualified sample sizes and frozen.json for scale and orders. H4 runs first, with extra upstream interventions for worlds 1–16. Steering then runs by paired world across all three tasks. No resume.
+
+- h4 stores reconstructed attention and per-source signed object/color contributions on intact and blocked backgrounds. backup mix labels contain background and bitmask with bits Q=1, K=2, V=4 and gate=8. Set bits take the other background. upstream uses the same background convention. Use response.L27H4 for H4 changes. Use h4 attention for the two intact computations, not as a measurement of mixed states.
+- single and multi store requested task margin, all three margins, generated text, donor hit, source correctness and sum of squared changes from clean head outputs. total divides each head dose by sqrt(k), each uses full per-head dose. Later head replacements may overwrite propagated effects. Natural and projection modes use donor activations as references only. Novel panels omit unavailable supervised object directions.
+- Wait for steering_complete, Archive verified and the SHA-256 line. The ZIP contains the run directory.
+
+```bash
+d=$(cat /workspace/results/latest-steering.txt)
+tail -10 /root/steering.log
+ls -lh "$d-results.zip"
+python -m zipfile -t "$d-results.zip"
+sha256sum "$d-results.zip"
+```
