@@ -1,5 +1,7 @@
 # Head-JLens Tracing
 
+[Research findings](research_findings.md) collects validated methods and setting-specific results. The [experiment history](experiments_history.md) records individual runs. Update the findings only when a claim meets its evidence criteria or later evidence changes it.
+
 *Tracing the Transfer and Recovery of Intermediate Concepts Across Attention Heads with the Jacobian Lens*
 
 This project studies how a model transfers and recovers the intermediate box identity when answering questions that require two steps, person → box → color. The planned pilot interpolates an early head's output between two names, measures the change in the box's J-score in later heads, and uses activation patching to test their causal role. The current CLI supports the `preflight` environment check.
