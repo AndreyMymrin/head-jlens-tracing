@@ -2438,3 +2438,5 @@ python scripts/runpod/report_review_circuit.py results/review_circuit-9b-YYYYMMD
 ```
 
 The report uses jointly stable scenes, paired world bootstraps and pointwise intervals. Each response is a batch-clean difference at the boundary and final input. The named head score is a color contrast. Suffixes _j and _direct store the full fitted vocabulary in design.json order. Validate actual challenge overlap before drawing specificity conclusions. Consult the history for planned contrasts.
+
+Use cba90e8 or later. Fixed batches have 24 intervention slots with clean padding plus one clean reference. Check that the response for a clamped head is zero at the clamped position. Exclude the earlier variable-batch pilot.

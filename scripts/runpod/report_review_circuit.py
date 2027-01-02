@@ -13,7 +13,7 @@ worlds = {r["world"]: r for r in design["test"]}
 rng = np.random.default_rng(2027)
 data = {}
 for k, n in dict(mediation=27, dense=66, specificity=18, challenge=10).items():
-    frame = pd.read_json(root / (k + ".jsonl"), lines=True)
+    frame = pd.read_json(root / (k + ".jsonl"), lines=True, precise_float=True)
     if set(frame.world) != set(worlds) or not frame.groupby("world").size().eq(n).all():
         raise ValueError("Incomplete " + k)
     print(k, "unstable worlds", frame.loc[~frame.eligible, "world"].nunique())
