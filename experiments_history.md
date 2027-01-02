@@ -1444,3 +1444,7 @@ Completed 12:47:15 UTC in about 31 minutes, code 928f699. Verified local ZIP SHA
 4. L23H0 object to L30H21 object +.789 [.642,.988], to L31H14 object +1.460 [1.272,1.658], margin −.008 [−.050,.028]. Early L11H14/L12H10 object margin slopes +.015 and −.061 both include zero. Development scales 1.516 and .901 vs the previous common 10.037. No generated changes anywhere in the local edge scan. Target-minus-source readouts cannot distinguish target gain from loss of the source. No evidence yet for serial object-to-color computation.
 
 Priorities: factorial H4 by L30H21 clamping with L31H14 readout, signed target vs third-object measurements at multiple positions, and independent development calibration of non-color controls with adequate damage overlap.
+
+### Review replication | protocol
+
+Run review_pair-9b-20270102T051936Z started on A40, code 4d7717b. See RunPod.md section 53. Use 320 fresh worlds (190000 to 190319), two paired question wordings, original four-text pooled steering, the fixed L23 triple and the L27H4 response. Compare the previous +1.5 generation contrast, signed margin attenuation and Query/gate controls. Independently audit positional convergence against exact derivatives on the fitting corpus. The positional estimator does not determine the pooled intervention. No new finding until the run and controls are assessed.

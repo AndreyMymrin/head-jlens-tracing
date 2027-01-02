@@ -2376,3 +2376,32 @@ ls -lh "$d-results.zip"
 python -m zipfile -t "$d-results.zip"
 sha256sum "$d-results.zip"
 ```
+
+## 53. Thesis review replication
+
+Use section 52's offline A40 environment. Allow one process to finish both stages.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+nohup bash scripts/runpod/review_pair.sh >/root/review_pair.log 2>&1 </dev/null &
+tail -f /root/review_pair.log
+```
+
+Monitor in another terminal.
+
+```bash
+d=$(cat /workspace/results/latest-review_pair.txt)
+cat "$d/status.json"
+wc -l "$d"/*.jsonl
+tail -5 "$d/progress.log"
+cat "$d/checkpoint.json" 2>/dev/null
+```
+
+Check behavior.json per template before comparing. A template needs 80% fully correct pairs. Each qualifying scene contributes nine doses and six modes. Use complete stable scenes and pair templates by world for contrasts. The intervention is unchanged across templates. The random layer-27 head is drawn once per scene excluding H4. Q and gate restoration patch raw Q projection channels on the suffix before normalization and sigmoid. Fixed restores the entire clean H4 write.
+
+The second stage recomputes a coordinate reference on the same prefixes as the Hadamard estimates (32 positions, 32 post-mixer anchors, blue minus red and key minus coin). Track 4/16/64/256/1000 training texts and nested 1/2/4/8/16/32 probes. Future uses an extra pooled VJP. Checkpoint elapsed includes audits and generation, not standalone speed. Agreement uses a separate fixed-length color edit on L23H0 over up to 32 original scenes with red or blue answers. Compare against the exact edit and clean output. Run after review_pair_complete and Archive verified on a machine with pandas, numpy and matplotlib.
+
+```bash
+python scripts/runpod/report_review_pair.py "$d"
+```
