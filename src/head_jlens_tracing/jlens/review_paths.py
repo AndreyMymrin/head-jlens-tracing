@@ -1,8 +1,11 @@
 """Replay, online semantic restoration and counterfactual early search."""
 
+import json
 import logging
+import os
 import random
 from contextlib import ExitStack
+from pathlib import Path
 
 import torch
 
@@ -59,6 +62,7 @@ def panel():
                     items=obj,
                     subjects=obj,
                     colors=colors,
+                    color=colors[j],
                     answer=colors[j],
                     aliases=[colors[j]],
                     country=obj[j],
@@ -101,7 +105,8 @@ def batches(x, jobs, record=(), gen=True):
 
 def sender(x):
     z = ax.captures(x)
-    return ax.edit(x, ax.parts(x, {}, z)["j"])
+    axes = torch.stack([sr.c.axis(x.bank, t, x.color) for t in ax.HEADS])
+    return ax.edit(x, ax.project(z[1] - z[0], axes[:, None]))
 
 
 def replay(x, patch, groups):
@@ -336,7 +341,34 @@ def run(model, s, prompts, widths, root, status):
         }
         records = []
         candidates = {name(t): [t] for t in EARLY}
-        for i, w in enumerate(dev, 1):
+        previous = os.environ.get("PATHS_SCREEN_RUN")
+        if previous:
+            old = Path(previous)
+
+            def read(folder, key):
+                return json.loads((folder / (key + ".json")).read_bytes())
+
+            if read(old, "protocol") != read(root, "protocol"):
+                raise ValueError("Different screening protocol")
+            before, now = read(old, "behavior"), read(root, "behavior")
+            for row in now["rows"]:
+                row.pop("color", None)
+            if before != now and read(old, "behavior") != read(root, "behavior"):
+                raise ValueError("Different behavioral data")
+            with (old / "screen.jsonl").open() as f:
+                saved = [json.loads(line) for line in f]
+            if [r["world"] for r in saved] != dev or any(
+                set(r[k]) != {"sham"} | {name(t) + "_full" for t in EARLY}
+                for r in saved
+                for k in FORMS[1:]
+            ):
+                raise ValueError("Incomplete or mismatched screening")
+            for row in saved:
+                logs["screen"](row)
+                records.append(row)
+            atomic_json(root / "screen_source.json", {"source": str(old)})
+            log.info("Reused %d verified screen worlds", len(saved))
+        for i, w in enumerate([] if previous else dev, 1):
             status("screen", index=i, total=len(dev))
             x = context(w, "original")
             d = early_edits(x, EARLY)
@@ -361,6 +393,8 @@ def run(model, s, prompts, widths, root, status):
                 "words": words,
             },
         )
+        if previous and read(old, "design") != read(root, "design"):
+            raise ValueError("Selection changed")
         for i, w in enumerate(test, 1):
             status("test", index=i, total=len(test))
             x = context(w, "original")

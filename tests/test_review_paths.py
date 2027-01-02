@@ -53,3 +53,26 @@ def test_align():
         a={"ids": [1, 5, 2, 3, 4]}, b={"ids": [1, 7, 9, 2, 3, 4]}, dest=[3, 4]
     )
     assert r.aligned(x) == ([1, 2, 3, 4], [2, 3, 4, 5])
+
+
+def test_sender_real_panel(monkeypatch):
+    rows = r.panel()
+    words = r.sr.c.bd.ITEMS + r.ax.COLORS + r.ax.LETTERS
+    z = torch.randn(2, 3, 5, 12)
+    monkeypatch.setattr(r.ax, "captures", lambda _: z)
+    monkeypatch.setattr(r.sr.sel, "direct", lambda x, t: torch.randn(len(words), 12))
+    for a, b in zip(rows[:6:2], rows[1:6:2], strict=True):
+        assert a["color"] == a["answer"] and b["color"] == b["answer"]
+        x = SimpleNamespace(
+            a=a,
+            b=b,
+            words=words,
+            u=z,
+            dest=list(range(5)),
+            bank={(23, "h"): torch.randn(1, len(words), 16, 12)},
+        )
+        x.color = [words.index(row["answer"]) for row in (a, b)]
+        x.obj = [words.index(row["object"]) for row in (a, b)]
+        expected = r.ax.parts(x, {}, z)["j"]
+        for i, (_, _, apply) in enumerate(r.sender(x)):
+            assert torch.allclose(apply(z[0, i]), z[0, i] + expected[i])
