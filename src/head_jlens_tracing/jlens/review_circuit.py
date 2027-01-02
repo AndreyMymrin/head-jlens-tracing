@@ -97,15 +97,33 @@ def specificity(x, scale):
             )
 
 
+def matched(x, edits):
+    # The last row is always clean. Apply sender deltas to that row's
+    # prefill output, and copy receiver clamps directly from it.
+    out = []
+    for t, pos, value in edits:
+        if t[0] == 23:
+            delta = value - sr.c.get(x.rec[0], t, 0, pos)
+            out.append((t, pos, lambda clean, d=delta: clean + d))
+        else:
+            out.append((t, pos, lambda clean: clean))
+    return out
+
+
 def measure(x, cases, log, rich=False):
     cases = list(cases)
     record = [t[:2] for t in LENSES]
     direct = (
         {t: F.normalize(sr.sel.direct(x, t), dim=-1) for t in LENSES} if rich else {}
     )
-    for start in range(0, len(cases), 21):
-        batch = cases[start : start + 21]
-        logits, raw, rec = sr.forward(x, [ed for _, ed in batch] + [[]], record, True)
+    for start in range(0, len(cases), 24):
+        batch = cases[start : start + 24]
+        logits, raw, rec = sr.forward(
+            x,
+            [matched(x, ed) for _, ed in batch] + [[] for _ in range(25 - len(batch))],
+            record,
+            True,
+        )
         margin = sr.margin(x, logits).tolist()
         fields = {}
         for t in LENSES:
@@ -163,7 +181,20 @@ def run(model, s, prompts, widths, root, status):
         calibration = []
         for pair in dev:
             devx = context(pair)
-            calibration.append(sr.calibrate(devx))
+            scores = {}
+            for name, v in sr.treatments(devx).items():
+                edits = [
+                    matched(
+                        devx, sr.perturb(devx, v, a) + [sr.write(devx, B, devx.dest)]
+                    )
+                    for a in sr.GRID
+                ]
+                logits, _, _ = sr.forward(
+                    devx, edits + [[] for _ in range(25 - len(edits))], []
+                )
+                margins = sr.margin(devx, logits)[: len(edits)]
+                scores[name] = (margins - margins[0]).tolist()
+            calibration.append(scores)
             z, y = sr.sel.values(devx, A)
             norms.append(float((z - y).norm()))
         means = {

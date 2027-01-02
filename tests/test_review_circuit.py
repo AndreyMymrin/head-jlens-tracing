@@ -43,3 +43,15 @@ def test_equal_lengths(monkeypatch):
         torch.testing.assert_close(
             ed[0][2].norm(), torch.tensor(4.0 * abs(meta["alpha"]))
         )
+
+
+def test_matching():
+    raw = torch.randn(4, 5, 12)
+    changed = r.sr.c.cp.intervene(
+        raw,
+        [(0, 1, [2, 3], lambda clean: clean), (1, 1, [2, 3], lambda clean: clean + 1)],
+        3,
+    )
+    torch.testing.assert_close(changed[0, 2:4, 4:8], raw[-1, 2:4, 4:8])
+    torch.testing.assert_close(changed[1, 2:4, 4:8], raw[-1, 2:4, 4:8] + 1)
+    torch.testing.assert_close(changed[-1], raw[-1])

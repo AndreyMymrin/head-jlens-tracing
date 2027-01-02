@@ -107,6 +107,8 @@ def plans(z,y,axes,a,b,site,masks,types):
 def intervene(raw,jobs,nh):
     z = raw.reshape(*raw.shape[:2],nh,-1).clone()
     for row,h,idx,value in jobs:
+        if callable(value):
+            value = value(z[-1,idx,h].float())
         z[row,idx,h] = value.to(z)
     return z.reshape_as(raw)
 
