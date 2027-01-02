@@ -3,12 +3,27 @@
 import logging
 import random
 from contextlib import ExitStack
+
 import torch
 import torch.nn.functional as F
-from . import review_circuit as rc
-from .review_circuit import sr, A, B, C, atomic_json
 
-FICTION = "dax wug blicket zorp mip glorp fep tulver nisk plim vorn koba".split()
+from . import review_circuit as rc
+from .review_circuit import A, B, C, atomic_json, sr
+
+FICTION = [
+    "dax",
+    "wug",
+    "blicket",
+    "zorp",
+    "mip",
+    "glorp",
+    "fep",
+    "tulver",
+    "nisk",
+    "plim",
+    "vorn",
+    "koba",
+]
 SITES = sr.c.sites(28, 31)
 
 
@@ -71,7 +86,7 @@ def interchange(x):
             y = sr.c.get(x.rec[1], t, 0, dst[: len(pos)])
             delta = y - z
 
-            def proj(pair):
+            def proj(pair, t=t, delta=delta):
                 v = F.normalize(sr.c.axis(x.bank, t, pair), dim=0)
                 return (delta @ v)[:, None] * v
 
@@ -79,20 +94,20 @@ def interchange(x):
             rnd = F.normalize(
                 torch.randn(z.shape, generator=gen, device=z.device), dim=-1
             )
-            for k, d in dict(
-                full=delta,
-                color=color,
-                object=proj(x.obj),
-                remainder=delta - color,
-                random=rnd * color.norm(dim=-1, keepdim=True),
-                reverse=-color,
-                sham=0,
-            ).items():
+            for k, d in {
+                "full": delta,
+                "color": color,
+                "object": proj(x.obj),
+                "remainder": delta - color,
+                "random": rnd * color.norm(dim=-1, keepdim=True),
+                "reverse": -color,
+                "sham": 0,
+            }.items():
                 jobs[k].append(
                     (t, pos, (lambda clean, donor=y: donor) if k == "full" else z + d)
                 )
         for k, edits in jobs.items():
-            yield dict(mode=k, region=region, alpha=1), edits
+            yield {"mode": k, "region": region, "alpha": 1}, edits
 
 
 def factorial(x, groups, alpha):
@@ -101,7 +116,7 @@ def factorial(x, groups, alpha):
         clamps = [sr.write(x, t, [x.dest[-1]]) for t in sites]
         for fixed in (False, True):
             yield (
-                dict(mode=name, fixed=fixed, alpha=alpha),
+                {"mode": name, "fixed": fixed, "alpha": alpha},
                 edits + clamps + ([sr.write(x, B, x.dest)] if fixed else []),
             )
 
@@ -179,22 +194,22 @@ def run(model, s, prompts, widths, root, status):
             z, y = sr.sel.values(x, A)
             norms.append(float((z - y).norm()))
             scores.append(search(x))
-            logging.info("Search %d/%d", i, len(dev))
+            logging.getLogger(__name__).info("Search %d/%d", i, len(dev))
         groups = select(scores)
         scale = float(torch.tensor(norms).median())
         test = list(real)[:128]
         atomic_json(
             root / "design.json",
-            dict(
-                stats=stats,
-                words=words,
-                groups=groups,
-                scale=scale,
-                dev=list(dev),
-                scores=scores,
-                test=test,
-                matched=[w for w in test if w in fiction],
-            ),
+            {
+                "stats": stats,
+                "words": words,
+                "groups": groups,
+                "scale": scale,
+                "dev": list(dev),
+                "scores": scores,
+                "test": test,
+                "matched": [w for w in test if w in fiction],
+            },
         )
         logs = {
             k: stack.enter_context(sr.m.journal(root, k))
@@ -229,7 +244,7 @@ def run(model, s, prompts, widths, root, status):
                     if kind == "real" and not direction:
                         for a in (1, 1.5):
                             save("distributed", x, factorial(x, groups, a))
-            logging.info("Test %d/%d world %d", i, len(test), w)
+            logging.getLogger(__name__).info("Test %d/%d world %d", i, len(test), w)
     for k, n in counts.items():
         with (root / (k + ".jsonl")).open() as f:
             if sum(1 for _ in f) != n:
