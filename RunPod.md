@@ -2462,3 +2462,17 @@ ls -lh "$d-results.zip"
 ```
 
 Wait for review_transfer_complete and Archive verified. Inspect behavior.json and design.json for qualification and paired coverage before comparing conditions. A failed fiction gate leaves real tests enabled. Read counts.json for expected row counts. The two directions share a world and must stay together during bootstrap resampling.
+
+For an isolated environment check before starting the expensive weight verification:
+
+```bash
+.venv/bin/python -c 'from transformers import Qwen3_5ForCausalLM; import torch,jlens; assert torch.cuda.is_available()'
+```
+
+Keep system torchvision out of the environment if its build targets another PyTorch version. After extraction run the following with pandas and NumPy installed.
+
+```bash
+python scripts/runpod/report_review_transfer.py "$d"
+```
+
+The report uses 5,000 paired world bootstrap draws. For transfer it subtracts random, for interchange it subtracts sham. Positive distributed attenuation means restoring the group reduced the fixed-minus-free effect. Intervals are pointwise.
