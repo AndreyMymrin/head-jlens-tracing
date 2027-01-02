@@ -137,7 +137,7 @@ def mix(parts, m, mask, scale):
     ) * gate
 
 
-def reconstruct(x, t, pos, cache, actual):
+def reconstruct(x, t, pos, cache, actual, details=False):
     from transformers.models.qwen3_5.modeling_qwen3_5 import apply_rotary_pos_emb
 
     l, _, h = t
@@ -169,6 +169,8 @@ def reconstruct(x, t, pos, cache, actual):
     )
     if not err < 0.05:
         raise ValueError(f"Reconstruction failed {t} {err}")
+    if details:
+        return z, err, parts, mask, att.scaling
     return z, err
 
 
