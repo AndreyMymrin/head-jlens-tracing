@@ -194,6 +194,10 @@ def capture(x, layers, edit=None):
             )
         if edit is None:
             x.model.forward(torch.cat([sr.c.cp.sequence(a) for a in (x.a, x.b)]))
+            # Match each reference output to its own single-example residual.
+            for l in layers:
+                residual = torch.cat([r["input", l] for r in x.rec])
+                buf[l] = (x.model.layers[l].input_layernorm(residual), buf[l][1])
             return buf, None
         _, _, rec = sr.forward(
             x, [[], edit] + [[] for _ in range(23)], [(l, "h") for l in layers], True
