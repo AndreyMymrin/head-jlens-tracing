@@ -2561,3 +2561,34 @@ tail -f /root/paths_retry.log
 ```
 
 The same latest-review_paths.txt pointer and progress commands apply. The new archive includes the reused screen and screen_source.json.
+
+## 58. Early routing and downstream semantic benchmarks
+
+Use the isolated Qwen3.5-9B environment and verified data from sections 54–56. The five experiments share one model load. Start only once.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+.venv/bin/python -c 'from transformers import Qwen3_5ForCausalLM; import torch,jlens; assert torch.cuda.is_available()'
+tmux new-session -d -s links "bash scripts/runpod/review_links.sh > /root/links.log 2>&1"
+tail -f /root/links.log
+```
+
+From a second terminal:
+
+```bash
+d=$(cat /workspace/results/latest-review_links.txt)
+echo "$d"
+watch -n 5 "cat $d/status.json; echo; wc -l $d/*.jsonl 2>/dev/null; nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv"
+```
+
+After snapshot verification, structural checks, behavioral gates, VJP fitting and development baselines, each world runs all tests. Per completed world expect 21 identity, 54 position, 90 factors, 504 directions, 108 bridge and 50 restoration rows. See design.json for the shared sample. Wait for review_links_complete and Archive verified.
+
+```bash
+d=$(cat /workspace/results/latest-review_links.txt)
+cat "$d/counts.json"
+sha256sum "$d-results.zip"
+.venv/bin/python scripts/runpod/report_review_links.py "$d" > "$d-audit.txt"
+```
+
+The audit uses pandas and NumPy. Retain the sibling ZIP before pod termination. A matched-budget intervention can exceed a natural projection and is a sensitivity test. Use natural and equal budgets separately. Early projections use labels from the original pair. In bridge, new color restoration is diagnostic and knows the remapped label. In restoration the original and new donor coincide.
