@@ -69,7 +69,11 @@ def comp():
             return x - x[:, [center]]
 
         print(key, len(worlds), "excluded", len(included) - len(worlds))
-        axes[0, j].set_title(f"{key.capitalize()} question   (n = {len(worlds)})")
+        axes[0, j].set_title(
+            f"{key.capitalize()} question   (n = {len(worlds)})".replace(
+                "Paraphrase question", "Reworded question"
+            )
+        )
         for m, label, col, ls in [
             ("free", "Free", blue, "-"),
             ("control", "Random head fixed", grey, ":"),
@@ -126,9 +130,9 @@ def comp():
 def omega():
     data = pd.read_json(root / "omega.jsonl", lines=True)
     agree = pd.read_json(root / "agreement.jsonl", lines=True)
-    fig, axes = plt.subplots(1, 2, figsize=(12, 5), layout="constrained")
+    fig, axes = plt.subplots(1, 2, sharey=True, figsize=(12, 5), layout="constrained")
     fig.suptitle(
-        "Positional Ω estimates against exact derivatives", size=19, weight="bold"
+        "Positional О© estimates against exact derivatives", size=19, weight="bold"
     )
     for j, (band, label) in enumerate(
         [("same", "Same position"), ("future", "Future only")]
@@ -192,7 +196,7 @@ def omega():
                 )
     axes[1].legend(title="Probes", frameon=False, ncol=2, fontsize=10)
     fig.supxlabel(
-        "32 layers × 2 contrasts   /   32 positions   /   Independent coordinate reference   /   Log scales",
+        "32 layers Г— 2 contrasts   /   32 positions   /   Independent coordinate reference   /   Log scales",
         fontsize=10,
     )
     save(fig, "omega-convergence")
