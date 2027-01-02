@@ -2511,3 +2511,39 @@ python scripts/runpod/report_review_axes.py "$d" > "$d-audit.txt"
 ```
 
 Files benchmark, intermediate, positions, generalization and trace are JSONL. Position masks use bits 1/2/4 for the first, interior and final suffix positions. Head masks use 1/2/4 for H0/H9/H6 at L23. Rates are fractions. The report averages directions per scene before resampling, excludes unstable batch-clean worlds within form and stage and uses pointwise intervals. Intersect eligible worlds explicitly before comparing forms.
+
+## 57. Circuit replay, semantic restoration and early counterfactual search
+
+Use the isolated environment and verified 9B inputs from sections 54–56. One process loads the model once, checks behavior, fits the lens, screens early components and runs all three tests. Start only once per run.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+.venv/bin/python -c 'from transformers import Qwen3_5ForCausalLM; import torch,jlens; assert torch.cuda.is_available()'
+tmux new-session -d -s paths "bash scripts/runpod/review_paths.sh > /root/paths.log 2>&1"
+tail -f /root/paths.log
+```
+
+Another terminal can follow the status, record counts and GPU load. Snapshot verification can occupy several minutes before allocation.
+
+```bash
+d=$(cat /workspace/results/latest-review_paths.txt)
+echo "$d"
+watch -n 5 "cat $d/status.json; echo; wc -l $d/*.jsonl 2>/dev/null; nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv"
+```
+
+Wait for review_paths_complete and Archive verified. The script writes a sibling zip including behavior, protocol, design, development screen, replay, semantic and early logs. The first three record counts are screen = development worlds, replay = 76 per test world, semantic = 80 per test world. Early counts depend on overlap between frozen candidate lists.
+
+```bash
+d=$(cat /workspace/results/latest-review_paths.txt)
+cat "$d/counts.json"
+sha256sum "$d-results.zip"
+```
+
+After downloading and extracting, set d to the extracted run directory and use pandas and NumPy.
+
+```bash
+python scripts/runpod/report_review_paths.py "$d" > "$d-audit.txt"
+```
+
+Review batch-clean exclusions by experiment. Pointwise 95% intervals resample worlds 5,000 times. For early search, compare paired outcomes on paint and contents. New/new is compatible with locker or name transfer, new/old with object transfer and old/old with stale answer copying. Do not infer a unique representation from generation alone.
