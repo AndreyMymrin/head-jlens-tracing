@@ -2592,3 +2592,39 @@ sha256sum "$d-results.zip"
 ```
 
 The audit uses pandas and NumPy. Retain the sibling ZIP before pod termination. A matched-budget intervention can exceed a natural projection and is a sensitivity test. Use natural and equal budgets separately. Early projections use labels from the original pair. In bridge, new color restoration is diagnostic and knows the remapped label. In restoration the original and new donor coincide.
+
+## 59. Early routing and delayed disclosure
+
+Use the isolated environment and the verified Qwen3.5-9B snapshot, manifest and corpus from sections 54-56. One process runs all five tests. Do not launch a second copy while monitoring.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+tmux new-session -d -s prefix "bash scripts/runpod/review_prefix.sh > /root/prefix.log 2>&1"
+tail -f /root/prefix.log
+```
+
+Monitor from another SSH terminal. Stopping tail or watch leaves tmux running.
+
+```bash
+d=$(cat /workspace/results/latest-review_prefix.txt)
+echo "$d"
+watch -n 5 "cat $d/status.json; echo; wc -l $d/*.jsonl 2>/dev/null; nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv"
+```
+
+Expect snapshot verification, model loading, structural checks, 1,792 behavioral generations, one shared VJP fit and two panels. Check design.json for eligible forms and matched worlds. A form needs 80% fully correct pairs. A panel requires its reference form and at least 24 jointly solved aligned worlds. Failed forms are omitted. A completed process can therefore have missing experiments. Inspect counts.json for zero counts and check both same-color arms.
+
+- Standard panel runs routing, edges and invariant. Per scene expect 46 edges rows, 37 base and 34 same-color invariant rows. Routing depends on suffix length.
+- Delayed panel runs disclosure and continuation. Expect 10 disclosure and 20 continuation rows per form per scene, with 16 continuation rows for tie. With five forms this gives 50 and 96 rows per scene.
+
+Wait for review_prefix_complete and Archive verified. Keep the ZIP and hash before terminating the pod. The optional audit uses pandas and NumPy and writes outside the archive.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+d=$(cat /workspace/results/latest-review_prefix.txt)
+cat "$d/counts.json"
+sha256sum "$d-results.zip"
+.venv/bin/python scripts/runpod/report_review_prefix.py "$d" > "$d-audit.txt"
+head -n 8 "$d-audit.txt"
+```
