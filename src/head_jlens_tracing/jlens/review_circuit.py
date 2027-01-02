@@ -102,7 +102,9 @@ def matched(x, edits):
     # prefill output, and copy receiver clamps directly from it.
     out = []
     for t, pos, value in edits:
-        if t[0] == 23:
+        if callable(value):
+            out.append((t, pos, value))
+        elif t[0] == 23:
             delta = value - sr.c.get(x.rec[0], t, 0, pos)
             out.append((t, pos, lambda clean, d=delta: clean + d))
         else:
