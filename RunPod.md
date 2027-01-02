@@ -2440,3 +2440,25 @@ python scripts/runpod/report_review_circuit.py results/review_circuit-9b-YYYYMMD
 The report uses jointly stable scenes, paired world bootstraps and pointwise intervals. Each response is a batch-clean difference at the boundary and final input. The named head score is a color contrast. Suffixes _j and _direct store the full fitted vocabulary in design.json order. Validate actual challenge overlap before drawing specificity conclusions. Consult the history for planned contrasts.
 
 Use cba90e8 or later. Fixed batches have 24 intervention slots with clean padding plus one clean reference. Check that the response for a clamped head is zero at the clamped position. Exclude the earlier variable-batch pilot.
+
+## 55. Transfer, late mediation and source–target interchange
+
+Use the verified 9B snapshot, corpus and manifest from section 54. Run once per new directory. The script loads the model once and archives all stages.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+tmux new-session -d -s transfer "bash scripts/runpod/review_transfer.sh > /root/transfer.log 2>&1"
+tail -f /root/transfer.log
+```
+
+From another terminal:
+
+```bash
+d=$(cat /workspace/results/latest-review_transfer.txt)
+cat "$d/status.json"
+wc -l "$d"/*.jsonl
+ls -lh "$d-results.zip"
+```
+
+Wait for review_transfer_complete and Archive verified. Inspect behavior.json and design.json for qualification and paired coverage before comparing conditions. A failed fiction gate leaves real tests enabled. Read counts.json for expected row counts. The two directions share a world and must stay together during bootstrap resampling.
