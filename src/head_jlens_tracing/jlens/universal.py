@@ -197,7 +197,7 @@ def main():
     from huggingface_hub.constants import HF_HUB_CACHE
     from ..experiments.compare_three_hop import verify
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256","omega64","semantic","circuits","pathways","parity","localize","subsets","factual","expanded","compensation","internal","citybench","global_scan","crossed","serial","cooperate","value_audit","specificity","recovery","mechanism","sparse_gate","transport","chain","routes","transfer_map","locker_study","query_study","trace_study","role_study","identification","binding","relay","flow","prospective","selectivity","steering","circuit_audit","signed_response","review_pair"])
+    p.add_argument("stage",choices=["structural","compare","convergence","causal","omega","vocab256","omega64","semantic","circuits","pathways","parity","localize","subsets","factual","expanded","compensation","internal","citybench","global_scan","crossed","serial","cooperate","value_audit","specificity","recovery","mechanism","sparse_gate","transport","chain","routes","transfer_map","locker_study","query_study","trace_study","role_study","identification","binding","relay","flow","prospective","selectivity","steering","circuit_audit","signed_response","review_pair","review_circuit"])
     for key in ("run-dir","manifest","corpus"):
         p.add_argument("--"+key,type=Path,required=True)
     p.add_argument("--prompts",type=int,default=2)
@@ -289,6 +289,11 @@ def main():
                     r["heads"]!=(32 if r["kind"]=="delta" else 16) for r in rows):
                 raise RuntimeError("Structural checks failed")
             logging.info("Structural prompt %d/%d passed",j+1,len(pre))
+        if args.stage=="review_circuit":
+            from .review_circuit import run
+            run(model, session, prompts, widths, root, status)
+            status("review_circuit_complete")
+            return
         if args.stage=="review_pair":
             from .review_pair import run
             run(model, session, prompts, widths, root, status)
