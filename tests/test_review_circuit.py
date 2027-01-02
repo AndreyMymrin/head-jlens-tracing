@@ -29,6 +29,7 @@ def test_equal_lengths(monkeypatch):
         obj=[0, 1],
         color=[1, 2],
         bank={},
+        dest=[2],
         a={"world": 5, "pos": 2, "items": ["a", "b", "c"]},
     )
     monkeypatch.setattr(
