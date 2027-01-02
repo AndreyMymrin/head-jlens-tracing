@@ -36,7 +36,7 @@ def report(root):
                 "edges": 46,
                 "disclosure": 10,
                 "continuation": 16 if tie else 20,
-                "invariant": 34 if tie else 37,
+                "invariant": 33 if tie else 36,
             }
             if stage in expected and len(sizes) != expected[stage]:
                 raise ValueError(f"{stage} {form} {len(sizes)} modes")

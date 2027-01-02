@@ -2614,7 +2614,7 @@ watch -n 5 "cat $d/status.json; echo; wc -l $d/*.jsonl 2>/dev/null; nvidia-smi -
 
 Expect snapshot verification, model loading, structural checks, 1,792 behavioral generations, one shared VJP fit and two panels. Check design.json for eligible forms and matched worlds. A form needs 80% fully correct pairs. A panel requires its reference form and at least 24 jointly solved aligned worlds. Failed forms are omitted. A completed process can therefore have missing experiments. Inspect counts.json for zero counts and check both same-color arms.
 
-- Standard panel runs routing, edges and invariant. Per scene expect 46 edges rows, 37 base and 34 same-color invariant rows. Routing depends on suffix length.
+- Standard panel runs routing, edges and invariant. Per scene expect 46 edges rows, 36 base and 33 same-color invariant rows. Routing depends on suffix length.
 - Delayed panel runs disclosure and continuation. Expect 10 disclosure and 20 continuation rows per form per scene, with 16 continuation rows for tie. With five forms this gives 50 and 96 rows per scene.
 
 Wait for review_prefix_complete and Archive verified. Keep the ZIP and hash before terminating the pod. The optional audit uses pandas and NumPy and writes outside the archive.
