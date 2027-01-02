@@ -1,6 +1,6 @@
 # Research findings | Head-JLens Tracing
 
-**Scope.** Evidence through the paired review replication of 2 January 2027. All findings are conditional on the listed model, task, prompt positions and interventions. No finding here has cleared a cross-model and independent-dataset publication check.
+**Scope.** Evidence through the matched circuit replication of 2 January 2027. All findings are conditional on the listed model, task, prompt positions and interventions. No finding here has cleared a cross-model and independent-dataset publication check.
 
 The strongest current claim is that we can distinguish **where a change in a concept score travels** from **whether a component amplifies or attenuates its behavioral effect**. Our best example is the color signal in Qwen3.5-9B. We have yet to recover the complete name → locker → object → color computation.
 
@@ -75,9 +75,11 @@ Transplant a normalized Query before rotary position encoding, inspect the Query
 
 6. **Fresh paired wording check.** On 314 qualified scenes per wording at +1.5, fixing H4 raised alternative generations from 122 to 220 and from 130 to 221. Restoring Query and gate gave 219 and 220. The 313 common scenes gave a between-wording difference of +2.24 pp [−1.60, 6.07]. [Replication](experiments_history.md#review-replication--results)
 
+7. **Conditional dependence on L30H21.** In 256 fresh solved scenes at +1.5, the L27H4 clamp effect fell from .848 to .739 logits with L30H21 fixed (.849 with neighboring L30H22 fixed). The interaction was .109 [.086,.136] logits. The corresponding generation interaction was inconclusive. Half of scenes switched by 1.40 with L27H4 fixed versus 1.60 free. [Matched tests](experiments_history.md#three-review-tests--matched-results)
+
 **Limits and prior work.** [Hydra](https://arxiv.org/abs/2307.15771), [Rushing and Nanda](https://proceedings.mlr.press/v235/rushing24a.html), [Copy Suppression](https://aclanthology.org/2024.blackboxnlp-1.22/) and [conditional co-ablation](https://arxiv.org/abs/2607.01940) already document compensation, negative heads or context-dependent backup effects. [Ahmad et al.](https://arxiv.org/abs/2610.02173) explicitly test signed doses and pre-existing counterweights. [Bal](https://arxiv.org/abs/2612.25014) distinguishes opposing directions from net protection. Therefore neither signed response nor approximately stable gain is a first-discovery claim. The particular combination of an interpretable color contrast, Q/gate isolation and a separate preterminal receiver is the potential contribution.
 
-**Open alternative.** A fixed counterweight may explain the sweep. Mean clamped damage was 1.936 for color, 1.979 for natural edits and 1.923 for edits to other L23 heads. Attenuation was .247/.182/.092. Only 13 worlds matched color and other heads within 2 ± .5, and only 5 and 2 matched object and random. Exclusively semantic repair remains unresolved. Test held-out predictions of a fixed-gain model and factorial H4 × L30H21 clamps with L31H14 measured separately.
+**Open alternative.** A fixed counterweight may explain the sweep. Mean clamped damage was 1.936 for color, 1.979 for natural edits and 1.923 for edits to other L23 heads. Attenuation was .247/.182/.092. Only 13 worlds matched color and other heads within 2 ± .5, and only 5 and 2 matched object and random. Exclusively semantic repair remains unresolved. Test held-out predictions of a fixed-gain model and replicate the factorial interaction on independent tasks.
 
 [Discovery][run1377] · [Factor tests][run1401] · [Erasure and upstream controls][run1418] · [Signed replication][run1437] · [Audit](scripts/runpod/audit_signed_response.py)
 
@@ -92,9 +94,11 @@ Transplant a normalized Query before rotary position encoding, inspect the Query
 3. **Change the bindings.** In 32 further worlds, average the two mappings within each world. The object edit minus random gave +.891 [.733, 1.051] for object, +.033 [−.114, .200] for color and +.019 [−.017, .060] for the margin. Removing the span of all six color rows retained +.884 on object. Across 37 sites and one group, no J object edit switched to the alternative color on both mappings of any world.
 4. **Change the target and scale.** Local differences on 32 new worlds with two alternatives and cyclic color remapping gave object slope +.789 [.642, .988], color −.021 [−.102, .055] and margin −.008 [−.050, .028]. No generation changed in the local edge scan. A near-zero average is not an equivalence test.
 
+5. **Separate label scores.** In 256 fresh solved scenes, L23H0 object steering versus equal-length random steering raised the L30H21 target by .467 and reduced the source by .450, with both signs in 218 scenes. Third-object change .011 [−.014,.036]. Target minus third reversed sign when steering toward the third object. A small margin effect of +.038 [.013,.065] did not switch any answer to the alternative. [Matched tests](experiments_history.md#three-review-tests--matched-results)
+
 **Limits and prior work.** [MicroLens](https://arxiv.org/abs/2611.13322) traces and edits residual readouts. [Mazaheri](https://arxiv.org/abs/2608.15022) separates patch and readout depth for attention-mediated gathering. [Dawlah et al.](https://arxiv.org/abs/2611.19176) and [O'Neill and Reid](https://arxiv.org/abs/2612.25419) challenge the inference from J-space control to native binding or consumer-independent coding. [Subspace patching work](https://arxiv.org/abs/2311.17030) warns about induced paths. Our narrower contribution is the repeated, signed object/color dissociation at a named head pair, with a behavioral null and a positive color control. Direct unembedding produced similar effects. A readout change alone identifies neither a direct edge nor native use of the object to compute color.
 
-**Decisive test.** Measure separate source, target and third-item scores with an independent readout. Freeze the intervention before asking a different downstream question. A target-minus-source increase alone can reflect source suppression.
+**Decisive test.** Freeze the intervention before asking a different downstream question. Test native use with an independent readout and task, since the direct and J readouts share output weights.
 
 [Fixed answer][run1151] · [Projection test][run1355] · [Mapping audit][run1418] · [Local replication][run1437] · [Audit](scripts/runpod/audit_circuit.py)
 
