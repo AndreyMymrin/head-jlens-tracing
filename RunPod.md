@@ -2628,3 +2628,5 @@ sha256sum "$d-results.zip"
 .venv/bin/python scripts/runpod/report_review_prefix.py "$d" > "$d-audit.txt"
 head -n 8 "$d-audit.txt"
 ```
+
+For the 2027-01-02 retry review_prefix-9b-20270102T175218Z use `tail -f /root/prefix-retry.log`. The first log belongs to an aborted reconstruction check.

@@ -47,3 +47,25 @@ def test_random():
     torch.testing.assert_close(
         (z + d - a.live(z, z + d)).norm(dim=1), p.ax.project(d, v).norm(dim=1)
     )
+
+
+def test_routing_uses_individual_residuals(monkeypatch):
+    from types import SimpleNamespace
+
+    class Attention(torch.nn.Module):
+        def forward(self, hidden_states, position_embeddings):
+            return hidden_states
+
+    att = Attention()
+    rope = (torch.ones(2, 3, 4), torch.zeros(2, 3, 4))
+    layer = SimpleNamespace(self_attn=att, input_layernorm=lambda z: 2 * z)
+    model = SimpleNamespace(
+        layers={15: layer}, forward=lambda ids: att(torch.zeros(2, 3, 4), rope)
+    )
+    monkeypatch.setattr(p.sr.c.cp, "sequence", lambda row: torch.ones(1, 3))
+    rec = [{("input", 15): torch.full((1, 3, 4), i)} for i in (1, 2)]
+    x = SimpleNamespace(a={}, b={}, rec=rec, model=model)
+    buf, _ = p.capture(x, [15])
+    hidden, positions = buf[15]
+    assert hidden[:, 0, 0].tolist() == [2, 4]
+    torch.testing.assert_close(positions, rope)
