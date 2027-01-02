@@ -2405,3 +2405,36 @@ The second stage recomputes a coordinate reference on the same prefixes as the H
 ```bash
 python scripts/runpod/report_review_pair.py "$d"
 ```
+
+## 54. Circuit mediation, semantic specificity and dense dose response
+
+Same A40 environment as section 53. No previous result files required beyond the offline model, manifest and corpus. Launch once, with the GPU free.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+OMP_NUM_THREADS=2 .venv/bin/python -m pytest -q tests/test_review_circuit.py tests/test_review_pair.py
+nohup bash scripts/runpod/review_circuit.sh >/root/review_circuit.log 2>&1 </dev/null &
+tail -f /root/review_circuit.log
+```
+
+Monitor from another terminal. The index indicates the start of a world. Development calibration runs under fit.
+
+```bash
+watch -n 10 '
+d=$(cat /workspace/results/latest-review_circuit.txt)
+echo "$d"
+cat "$d/status.json"
+wc -l "$d"/*.jsonl 2>/dev/null
+tail -5 /root/review_circuit.log
+nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv
+'
+```
+
+Wait for review_circuit_complete, Archive verified and SHA-256. Expect 6912 mediation, 4608 specificity, 2560 challenge and 16896 dense records. On the analysis machine with numpy, pandas and matplotlib, pass the extracted directory to:
+
+```bash
+python scripts/runpod/report_review_circuit.py results/review_circuit-9b-YYYYMMDDTHHMMSSZ
+```
+
+The report uses jointly stable scenes, paired world bootstraps and pointwise intervals. Each response is a batch-clean difference at the boundary and final input. The named head score is a color contrast. Suffixes _j and _direct store the full fitted vocabulary in design.json order. Validate actual challenge overlap before drawing specificity conclusions. Consult the history for planned contrasts.
