@@ -2547,3 +2547,17 @@ python scripts/runpod/report_review_paths.py "$d" > "$d-audit.txt"
 ```
 
 Review batch-clean exclusions by experiment. Pointwise 95% intervals resample worlds 5,000 times. For early search, compare paired outcomes on paint and contents. New/new is compatible with locker or name transfer, new/old with object transfer and old/old with stale answer copying. Do not infer a unique representation from generation alone.
+
+### Reusing a complete development screen after a test-stage interruption
+
+If all development screens and design.json are present, a fresh run can reuse them. This reloads the model, repeats behavior and lens fitting and starts test from zero. It never appends to a failed run. Use only the same screening code and settings. A mismatch in protocol, behavioral data, screen coverage or selected design aborts the reuse.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+previous=/workspace/results/review_paths-9b-20270102T124245Z
+tmux new-session -d -s paths_retry "PATHS_SCREEN_RUN=$previous bash scripts/runpod/review_paths.sh > /root/paths_retry.log 2>&1"
+tail -f /root/paths_retry.log
+```
+
+The same latest-review_paths.txt pointer and progress commands apply. The new archive includes the reused screen and screen_source.json.
