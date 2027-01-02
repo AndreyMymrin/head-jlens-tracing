@@ -55,9 +55,10 @@ def curve(x, log):
     v = sr.vectors(x, sr.c.TRIPLE, "color")
     ctrl = random.Random(x.a["world"]).choice([h for h in range(16) if h != 4])
     t = (27, "h", ctrl)
-    for a in ALPHA:
+    for begin in range(0, len(ALPHA), 3):
+        cases = [(a, m) for a in ALPHA[begin : begin + 3] for m in MODES]
         jobs = []
-        for mode in MODES:
+        for a, mode in cases:
             edits = sr.perturb(x, v, a)
             if mode in ("control", "fixed"):
                 edits.append(sr.write(x, t if mode == "control" else sr.H, x.dest))
@@ -68,9 +69,9 @@ def curve(x, log):
             if calls:
                 return y
             calls.append(1)
-            if y.shape[:2] != (len(MODES) + 1, len(x.a["ids"])):
+            if y.shape[:2] != (len(cases) + 1, len(x.a["ids"])):
                 raise ValueError("Unexpected Q shape")
-            return restore(y, MODES, x.dest)
+            return restore(y, [m for _, m in cases], x.dest)
 
         with x.model.layers[27].self_attn.q_proj.register_forward_hook(change):
             logits, raw, rec = sr.forward(x, jobs + [[]], [sr.H[:2]], True)
@@ -79,7 +80,7 @@ def curve(x, log):
         margins = sr.margin(x, logits).tolist()
         h = rec[sr.H[:2]][:, x.dest[0], 4].float()
         scores = ((h - h[-1]) @ sr.c.axis(x.bank, sr.H, x.color)).tolist()
-        for i, mode in enumerate(MODES):
+        for i, (a, mode) in enumerate(cases):
             log(
                 dict(
                     world=x.a["world"],
@@ -99,12 +100,12 @@ def curve(x, log):
 
 
 def sample(model, ids, directions, i):
-    # Two fixed contrasts, four probes each per backward. Use an independent
+    # Two fixed contrasts, eight probes each per backward. Use an independent
     # coordinate basis for the reference, including the off-diagonal terms.
     n = 32
     if ids.size(1) < 49:
         raise ValueError("Need 49 tokens")
-    data = capture(model, ids[:, :49].expand(8, -1))
+    data = capture(model, ids[:, :49].expand(16, -1))
     target = data["B", 31][:, 16:48].float()
     sources = [data["A", l] for l in range(32)]
     signs = probes(n, 210000 + i, torch.float32)["orthogonal"].to(target)
@@ -114,8 +115,8 @@ def sample(model, ids, directions, i):
         ("probe", signs),
     ):
         same = future = 0
-        for j in range(0, n, 4):
-            r = rows[j : j + 4]
+        for j in range(0, n, 8):
+            r = rows[j : j + 8]
             seed = (directions[:, None, None, :] * r[None, :, :, None]).reshape_as(
                 target
             )
@@ -123,7 +124,7 @@ def sample(model, ids, directions, i):
             g = (
                 torch.stack([w[:, 16:48] for w in grads])
                 .float()
-                .reshape(32, 2, 4, n, -1)
+                .reshape(32, 2, 8, n, -1)
             )
             if method == "exact":
                 same = same + (g * r[None, None, :, :, None]).sum((2, 3)) / n
@@ -134,14 +135,14 @@ def sample(model, ids, directions, i):
             else:
                 ds = (g * r[None, None, :, :, None]).mean(3).cumsum(2)
                 for k in BUDGET:
-                    if j < k <= j + 4:
+                    if j < k <= j + 8:
                         ans[k] = (same + ds[:, :, k - j - 1]) / k
                 same = same + ds[:, :, -1]
         if method == "exact":
             ans[0] = torch.stack((same, future))
-    seed = directions[:, None, None, :].expand(2, 4, n, -1).reshape_as(target)
+    seed = directions[:, None, None, :].expand(2, 8, n, -1).reshape_as(target)
     grad = torch.autograd.grad(target, sources, seed)
-    pooled = torch.stack([w[::4, 16:48].float().mean(1) for w in grad])
+    pooled = torch.stack([w[::8, 16:48].float().mean(1) for w in grad])
     return torch.stack(
         [ans[0]] + [torch.stack([ans[k], pooled - ans[k]]) for k in BUDGET]
     )
@@ -209,6 +210,7 @@ def run(model, s, prompts, widths, root, status):
             status("compensation", index=i, total=len(jobs))
             logging.info("Compensation %d/%d", i, len(jobs))
             x = sr.sel.context(model, s, words, bank, u, pair, {})
+            x.words = words
             curve(x, log)
     status("omega")
     directions = torch.stack(

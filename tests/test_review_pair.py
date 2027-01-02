@@ -22,7 +22,7 @@ def test_restore():
 
 def test_omega(monkeypatch):
     def capture(model, ids):
-        v = torch.zeros(8, 49, 4, requires_grad=True)
+        v = torch.zeros(16, 49, 4, requires_grad=True)
         d = {}
         for i in range(32):
             v = v + 1
