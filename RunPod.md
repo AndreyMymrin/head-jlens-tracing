@@ -2630,3 +2630,47 @@ head -n 8 "$d-audit.txt"
 ```
 
 For the 2027-01-02 retry review_prefix-9b-20270102T175218Z use `tail -f /root/prefix-retry.log`. The first log belongs to an aborted reconstruction check.
+
+## 60. Query mediation, serial replay and delayed global discovery
+
+Use the isolated Qwen3.5-9B environment and verified manifest, weights and corpus from sections 54-56. Start one session only. One model load serves all five experiments.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+tmux new-session -d -s qstudy "bash scripts/runpod/review_query.sh > /root/qstudy.log 2>&1"
+tail -f /root/qstudy.log
+```
+
+Monitor in a second terminal. Ctrl+C stops the viewer only.
+
+```bash
+d=$(cat /workspace/results/latest-review_query.txt)
+echo "$d"
+watch -n 5 "cat $d/status.json; echo; wc -l $d/*.jsonl 2>/dev/null; nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv"
+```
+
+Expect snapshot verification, one BF16 model load, structural checks, 1,536 behavioral generations, VJP fit and development Query means. All seven split/form gates must reach 80% both-correct. The test intersection must include 40-64 worlds. The query stage processes experiments 1-4 together on each test scene. Experiment 5 then scans eight development scenes, saves frozen.json and validates those sites on the test split. The earlier test diagnostics are never input to ranking.
+
+| Journal | Rows per test world | At 64 test worlds |
+| --- | ---: | ---: |
+| mediation | 132 | 8,448 |
+| serial | 48 | 3,072 |
+| semantic | 14 | 896 |
+| qlens | 123 | 7,872 |
+| screen | 5,568 per development world | 44,544 |
+| global_test | 92 | 5,888 |
+
+Wait for review_query_complete and Archive verified. Check the sibling ZIP and audit before terminating the pod. Keep the ZIP and hash. No model load is required for the audit.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+d=$(cat /workspace/results/latest-review_query.txt)
+cat "$d/counts.json" "$d/frozen.json"
+sha256sum "$d-results.zip"
+.venv/bin/python scripts/runpod/report_review_query.py "$d" > "$d-audit.txt"
+grep -E 'unstable|verified|maximum error|Total rows' "$d-audit.txt"
+```
+
+The semantic journal stores grouped scaled QK means, attention mass averaged over query positions and the count of visible pairs, in that order. Skip groups with zero visible pairs. Same-color hit is null. Use correct and internal readouts there. For rebind, the name block has an identical token prefix. Later blocks use context-specific donor differences.
