@@ -2476,3 +2476,38 @@ python scripts/runpod/report_review_transfer.py "$d"
 ```
 
 The report uses 5,000 paired world bootstrap draws. For transfer it subtracts random, for interchange it subtracts sham. Positive distributed attenuation means restoring the group reduced the fixed-minus-free effect. Intervals are pointwise.
+
+## 56. Five interchange experiments with a single model load
+
+Use the isolated 9B environment and verified inputs from sections 54–55. Run once in a fresh tmux session.
+
+```bash
+cd /root/head-jlens-tracing
+git pull --ff-only
+.venv/bin/python -c 'from transformers import Qwen3_5ForCausalLM; import torch,jlens; assert torch.cuda.is_available()'
+tmux new-session -d -s axes "bash scripts/runpod/review_axes.sh > /root/axes.log 2>&1"
+tail -f /root/axes.log
+```
+
+In another terminal:
+
+```bash
+d=$(cat /workspace/results/latest-review_axes.txt)
+watch -n 5 "cat $d/status.json; echo; wc -l $d/*.jsonl 2>/dev/null; nvidia-smi --query-gpu=memory.used,utilization.gpu --format=csv"
+```
+
+Wait for review_axes_complete and Archive verified. Verification of the snapshot may take several minutes before GPU allocation. Check the gates in behavior.json. Optional forms below 80% are skipped. The color dev and test gates are required. Selection and coverage are saved in design.json. Check the archive and download before terminating the pod.
+
+```bash
+d=$(cat /workspace/results/latest-review_axes.txt)
+cat "$d/counts.json"
+sha256sum "$d-results.zip"
+```
+
+After extraction, run with pandas and NumPy:
+
+```bash
+python scripts/runpod/report_review_axes.py "$d" > "$d-audit.txt"
+```
+
+Files benchmark, intermediate, positions, generalization and trace are JSONL. Position masks use bits 1/2/4 for the first, interior and final suffix positions. Head masks use 1/2/4 for H0/H9/H6 at L23. Rates are fractions. The report averages directions per scene before resampling, excludes unstable batch-clean worlds within form and stage and uses pointwise intervals. Intersect eligible worlds explicitly before comparing forms.

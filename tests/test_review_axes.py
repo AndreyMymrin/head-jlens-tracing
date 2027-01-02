@@ -42,3 +42,41 @@ def test_controls():
             c = g[f"ctrl{n}_{j}"]
             assert not set(c) & set(g[f"top{n}"])
             assert [t[0] for t in c] == [t[0] for t in g[f"top{n}"]]
+
+
+def test_jobs(monkeypatch):
+    from collections import Counter
+    from types import SimpleNamespace
+
+    rows = a.panel()[192:194]
+    words = a.sr.c.bd.ITEMS + a.COLORS + a.LETTERS
+    x = SimpleNamespace(
+        a=rows[0],
+        b=rows[1],
+        words=words,
+        u=torch.zeros(1),
+        dest=[1, 2, 3, 4, 5],
+        bank={(23, "h"): torch.randn(1, len(words), 16, 12)},
+    )
+    x.obj = [words.index(r["object"]) for r in rows]
+    x.color = [words.index(r["color"]) for r in rows]
+    z = torch.randn(2, 3, 5, 12)
+    monkeypatch.setattr(a, "captures", lambda _: z)
+    monkeypatch.setattr(a.sr.sel, "direct", lambda x, t: torch.randn(len(words), 12))
+    base = a.fit_baselines(torch.randn(24, 3, 5, 12), torch.arange(6).repeat(4))
+    groups = a.select([list(range(215))])
+    frozen = a.parts(x, base)
+    frozen["delta"] = z[1] - z[0]
+    counts = Counter()
+    for form in a.FORMS:
+        for meta, edits in a.tests(x, base, groups, form, frozen):
+            counts[meta["stage"]] += 1
+            for _, pos, fn in edits:
+                assert fn(torch.zeros(len(pos), 12)).shape == (len(pos), 12)
+    assert counts == {
+        "benchmark": 14,
+        "positions": 49,
+        "trace": 20,
+        "intermediate": 14,
+        "generalization": 32,
+    }
